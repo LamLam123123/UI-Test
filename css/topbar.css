@@ -4188,3 +4188,501 @@ body.sb-open .music-lyrics-bubble,
   color: #fff;
   font-weight: 500;
 }
+
+/* ==========================================================================
+   1. SPLASH SCREEN ("Powered by DuongLam" + "press me")
+   ========================================================================== */
+.splash-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: radial-gradient(circle at 50% 45%, rgba(22, 20, 34, 0.94) 0%, rgba(8, 8, 13, 0.98) 100%);
+  backdrop-filter: blur(26px);
+  -webkit-backdrop-filter: blur(26px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: hidden;
+  transition: opacity 0.55s ease, visibility 0.55s ease;
+}
+
+.splash-screen.leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.splash-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+  animation: splashEnterFromRight 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  transition: transform 0.55s cubic-bezier(0.55, 0, 0.85, 0.3), opacity 0.45s ease;
+}
+
+.splash-screen.leaving .splash-stage {
+  transform: translateX(-75vw);
+  opacity: 0;
+}
+
+@keyframes splashEnterFromRight {
+  0% {
+    transform: translateX(70vw);
+    opacity: 0;
+    filter: blur(8px);
+  }
+  70% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+.splash-title {
+  font-family: var(--font-main);
+  font-size: clamp(26px, 5vw, 48px);
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: #ffffff;
+  text-shadow:
+    0 0 18px rgba(255, 255, 255, 0.75),
+    0 0 38px rgba(255, 102, 170, 0.45),
+    0 4px 18px rgba(0, 0, 0, 0.85);
+  margin-bottom: 12px;
+}
+
+.splash-sub {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: lowercase;
+  color: rgba(255, 255, 255, 0.78);
+  padding: 6px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 0 16px rgba(255, 255, 255, 0.12);
+  animation: pressMePulse 1.8s ease-in-out infinite;
+}
+
+@keyframes pressMePulse {
+  0%, 100% {
+    opacity: 0.65;
+    transform: scale(0.98);
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.12);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+    box-shadow: 0 0 22px rgba(255, 255, 255, 0.45);
+  }
+}
+
+/* ==========================================================================
+   2. UPGRADED FLOATING PROFILE (HALO, BADGES, TYPEWRITER)
+   ========================================================================== */
+.fp-avatar-ring {
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 18px rgba(255, 255, 255, 0.22), 0 4px 18px rgba(0, 0, 0, 0.6);
+  animation: fpHaloPulse 3.5s ease-in-out infinite;
+}
+
+@keyframes fpHaloPulse {
+  0%, 100% {
+    border-color: rgba(255, 255, 255, 0.32);
+    box-shadow: 0 0 14px rgba(255, 255, 255, 0.18), 0 4px 18px rgba(0, 0, 0, 0.6);
+  }
+  50% {
+    border-color: rgba(255, 255, 255, 0.72);
+    box-shadow: 0 0 24px rgba(255, 255, 255, 0.45), 0 4px 18px rgba(0, 0, 0, 0.6);
+  }
+}
+
+.fp-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fp-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.fp-badge {
+  width: 19px;
+  height: 19px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.fp-badge:hover {
+  transform: translateY(-1px) scale(1.12);
+}
+
+.fp-badge svg {
+  width: 11px;
+  height: 11px;
+  fill: currentColor;
+}
+
+.fp-badge-verified {
+  color: #55ff98;
+  border-color: rgba(85, 255, 152, 0.45);
+  background: rgba(85, 255, 152, 0.14);
+}
+
+.fp-badge-dev {
+  color: #5ce1e6;
+  border-color: rgba(92, 225, 230, 0.45);
+  background: rgba(92, 225, 230, 0.14);
+}
+
+.fp-badge-music {
+  color: #ff66aa;
+  border-color: rgba(255, 102, 170, 0.45);
+  background: rgba(255, 102, 170, 0.14);
+}
+
+.fp-typewriter-row {
+  display: flex;
+  align-items: center;
+  margin-top: 2px;
+  min-height: 17px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9), 0 0 10px rgba(255, 255, 255, 0.28);
+}
+
+.fp-cursor {
+  display: inline-block;
+  margin-left: 2px;
+  color: #ffffff;
+  animation: fpCursorBlink 0.85s steps(1) infinite;
+}
+
+@keyframes fpCursorBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+/* ==========================================================================
+   3. DISCORD LIVE PRESENCE CARD (LANYARD)
+   ========================================================================== */
+.discord-presence-card {
+  position: fixed;
+  top: 90px;
+  left: 20px;
+  z-index: 1090;
+  width: 288px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: rgba(14, 13, 22, 0.48);
+  backdrop-filter: blur(14px) saturate(145%);
+  -webkit-backdrop-filter: blur(14px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), 0 0 16px rgba(255, 255, 255, 0.05);
+  text-decoration: none;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease, border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.discord-presence-card:hover {
+  background: rgba(14, 13, 22, 0.72);
+  border-color: rgba(255, 255, 255, 0.34);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.6), 0 0 22px rgba(88, 101, 242, 0.28);
+  transform: translateY(-2px);
+}
+
+body.sb-open .discord-presence-card,
+body.panel-open .discord-presence-card {
+  opacity: 0;
+  transform: translateX(-30px);
+  pointer-events: none;
+}
+
+.dc-user-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dc-avatar-wrap {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+}
+
+.dc-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  background: #1a1924;
+}
+
+.dc-avatar-deco {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  width: 46px;
+  height: 46px;
+  pointer-events: none;
+  object-fit: contain;
+}
+
+.dc-status-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid #12111a;
+  background: #80848e;
+}
+
+.dc-status-dot.online { background: #23a55a; box-shadow: 0 0 8px rgba(35, 165, 90, 0.7); }
+.dc-status-dot.idle { background: #f0b232; box-shadow: 0 0 8px rgba(240, 178, 50, 0.7); }
+.dc-status-dot.dnd { background: #f23f43; box-shadow: 0 0 8px rgba(242, 63, 67, 0.7); }
+.dc-status-dot.offline { background: #80848e; }
+
+.dc-user-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dc-name-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dc-display-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dc-status-pill {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.dc-status-pill.online { background: rgba(35, 165, 90, 0.2); color: #55ff98; border: 1px solid rgba(35, 165, 90, 0.45); }
+.dc-status-pill.idle { background: rgba(240, 178, 50, 0.2); color: #ffd166; border: 1px solid rgba(240, 178, 50, 0.45); }
+.dc-status-pill.dnd { background: rgba(242, 63, 67, 0.2); color: #ff6b6b; border: 1px solid rgba(242, 63, 67, 0.45); }
+.dc-status-pill.offline { background: rgba(128, 132, 142, 0.2); color: #b5bac1; border: 1px solid rgba(128, 132, 142, 0.35); }
+
+.dc-custom-status {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.72);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dc-logo-mark {
+  width: 20px;
+  height: 20px;
+  color: #5865F2;
+  opacity: 0.9;
+  flex-shrink: 0;
+}
+
+.dc-logo-mark svg {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+
+.dc-activity-box {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+  padding: 8px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dc-act-label {
+  font-size: 9.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.dc-act-content {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.dc-act-img-wrap {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.dc-act-large-img {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  object-fit: cover;
+  display: block;
+}
+
+.dc-act-small-img {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #14131d;
+  object-fit: cover;
+  background: #14131d;
+}
+
+.dc-act-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5px;
+}
+
+.dc-act-name {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dc-act-details,
+.dc-act-state {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.78);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dc-act-time {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--lazer-green);
+  margin-top: 2px;
+  text-shadow: 0 0 8px rgba(85, 255, 152, 0.35);
+}
+
+@media (max-width: 600px) {
+  .discord-presence-card {
+    top: 78px;
+    left: 14px;
+    width: calc(100vw - 28px);
+    max-width: 280px;
+    padding: 9px 11px;
+  }
+}
+
+/* ==========================================================================
+   4. AUDIO VISUALIZER CANVAS & 3-LINE LYRICS UPGRADE
+   ========================================================================== */
+#audio-visualizer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 82px;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+.music-popup-card.playing .mp-cover-wrap {
+  border-color: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 14px rgba(255, 102, 170, 0.55), 0 0 24px rgba(255, 255, 255, 0.25);
+  animation: coverBeatGlow 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes coverBeatGlow {
+  0% {
+    box-shadow: 0 0 10px rgba(255, 102, 170, 0.4), 0 0 16px rgba(255, 255, 255, 0.18);
+  }
+  100% {
+    box-shadow: 0 0 18px rgba(255, 102, 170, 0.75), 0 0 28px rgba(92, 225, 230, 0.4);
+  }
+}
+
+.ml-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ml-line {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.48);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.ml-line:empty {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .ml-line {
+    font-size: 10.5px;
+  }
+}
