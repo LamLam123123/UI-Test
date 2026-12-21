@@ -785,18 +785,20 @@ window.LazerApp = {
 
     // Khi bật âm thanh background: tạm dừng máy phát nhạc để tránh phát đè 2 bài cùng lúc ("lộn nhạc")
     if (this.state.audioEnabled) {
-      const pAudio = document.getElementById('player-audio');
-      if (pAudio && !pAudio.paused) {
-        pAudio.pause();
-        const mpCard = document.getElementById('music-popup');
-        mpCard?.classList.remove('playing');
-        const mpPlayIcon = document.getElementById('mp-play-icon');
-        if (mpPlayIcon) mpPlayIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
-        const jbLabel = document.getElementById('jukebox-label');
-        const jbBtn = document.getElementById('btn-jukebox-audio');
-        if (jbLabel) jbLabel.textContent = 'Bật / Tắt nhạc: Tắt';
-        if (jbBtn) jbBtn.classList.remove('active');
-      }
+      ['player-audio', 'player-audio-fallback'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && !el.paused) el.pause();
+      });
+      const mpCard = document.getElementById('music-popup');
+      mpCard?.classList.remove('playing', 'beat-hit');
+      const mpPlayIcon = document.getElementById('mp-play-icon');
+      if (mpPlayIcon) mpPlayIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+      const miniIcon = document.getElementById('mp-mini-play-icon');
+      if (miniIcon) miniIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+      const jbLabel = document.getElementById('jukebox-label');
+      const jbBtn = document.getElementById('btn-jukebox-audio');
+      if (jbLabel) jbLabel.textContent = 'Bật / Tắt nhạc: Tắt';
+      if (jbBtn) jbBtn.classList.remove('active');
     }
   },
 

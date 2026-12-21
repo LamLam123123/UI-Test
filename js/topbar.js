@@ -5,6 +5,78 @@
 document.addEventListener('DOMContentLoaded', () => {
   if (window.LazerApp) window.LazerApp.init();
 
+  /* ── Splash Screen (Gõ "Duong Lam", bấm -> xóa chữ, vào web) ── */
+  const splashScreen = document.getElementById('splash-screen');
+  const splashTyped = document.getElementById('splash-typed');
+  const splashPress = document.getElementById('splash-press');
+  let splashState = 'typing'; // 'typing' | 'ready' | 'deleting' | 'done'
+  const SPLASH_TEXT = 'Powered by Duong Lam';
+  let splashIdx = 0;
+
+  function runSplashType() {
+    if (!splashTyped || splashState !== 'typing') return;
+    splashIdx++;
+    splashTyped.textContent = SPLASH_TEXT.slice(0, splashIdx);
+    if (splashIdx >= SPLASH_TEXT.length) {
+      splashState = 'ready';
+      splashPress?.classList.add('show');
+      return;
+    }
+    setTimeout(runSplashType, 75);
+  }
+
+  function finishSplash() {
+    if (splashState === 'deleting' || splashState === 'done') return;
+    splashState = 'deleting';
+    if (splashPress) {
+      splashPress.classList.remove('show');
+      splashPress.classList.add('hide');
+    }
+
+    // Kích hoạt âm thanh ngay khi user bấm (để không bị trình duyệt chặn autoplay)
+    if (window.LazerApp && window.LazerApp.state && window.LazerApp.state.audioEnabled) {
+      const bgVid = document.getElementById('bg-custom-video');
+      if (bgVid && bgVid.src) {
+        bgVid.muted = false;
+        bgVid.play().catch(() => { });
+      }
+    } else if (typeof playTrack === 'function') {
+      playTrack();
+    }
+
+    function runSplashDelete() {
+      if (!splashTyped) {
+        splashState = 'done';
+        splashScreen?.classList.add('leaving');
+        setTimeout(() => { if (splashScreen) splashScreen.style.display = 'none'; }, 520);
+        return;
+      }
+      const cur = splashTyped.textContent || '';
+      if (cur.length <= 0) {
+        splashState = 'done';
+        setTimeout(() => {
+          splashScreen?.classList.add('leaving');
+          setTimeout(() => { if (splashScreen) splashScreen.style.display = 'none'; }, 520);
+        }, 120);
+        return;
+      }
+      splashTyped.textContent = cur.slice(0, -1);
+      setTimeout(runSplashDelete, 55);
+    }
+    runSplashDelete();
+  }
+
+  if (splashScreen) {
+    setTimeout(runSplashType, 180);
+    splashScreen.addEventListener('click', finishSplash);
+    splashScreen.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        finishSplash();
+      }
+    });
+  }
+
   /* ── Clock & Uptime ─────────────────────────────────────── */
   const ckTime = document.getElementById('ck-time');
   const ckUp = document.getElementById('ck-up');
@@ -138,7 +210,15 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   /* ── Music Player Popup Controller (Tối giản & Mượt mà) ── */
-  const pAudio = document.getElementById('player-audio');
+  const pAudioMain = document.getElementById('player-audio');
+  const pAudioFallback = document.getElementById('player-audio-fallback');
+  let pAudio = pAudioMain;
+  let useFallbackAudio = false;
+  const canUseCorsAnalyser = (window.location.protocol === 'http:' || window.location.protocol === 'https:');
+  if (pAudioMain && canUseCorsAnalyser) {
+    pAudioMain.crossOrigin = 'anonymous';
+  }
+
   const mpCover = document.getElementById('mp-cover');
   const mpTitle = document.getElementById('mp-title');
   const mpArtist = document.getElementById('mp-artist');
@@ -154,6 +234,190 @@ document.addEventListener('DOMContentLoaded', () => {
   const mpDurTime = document.getElementById('mp-dur-time');
   const mpSeekBar = document.getElementById('mp-seek-bar');
   const mpSeekFill = document.getElementById('mp-seek-fill');
+
+  // Nút & thanh chỉnh âm lượng bên cạnh nút Bài trước
+  const mpVolWrap = document.getElementById('mp-vol-wrap');
+  const mpVolBtn = document.getElementById('mp-vol-btn');
+  const mpVolIcon = document.getElementById('mp-vol-icon');
+  const mpVolSlider = document.getElementById('mp-vol-slider');
+  const mpVolPct = document.getElementById('mp-vol-pct');
+
+  let musicVol = Number(localStorage.getItem('lazer_music_volume'));
+  if (isNaN(musicVol) || musicVol < 0 || musicVol > 100) musicVol = 80;
+  let lastNonZeroVol = musicVol > 0 ? musicVol : 80;
+
+  function applyMusicVolume(val) {
+    musicVol = Math.max(0, Math.min(100, Math.round(Number(val) || 0)));
+    if (musicVol > 0) lastNonZeroVol = musicVol;
+    localStorage.setItem('lazer_music_volume', String(musicVol));
+
+    const vNorm = musicVol / 100;
+    if (pAudioMain) pAudioMain.volume = vNorm;
+    if (pAudioFallback) pAudioFallback.volume = vNorm;
+    if (mpVolSlider) mpVolSlider.value = String(musicVol);
+    if (mpVolPct) mpVolPct.textContent = musicVol + '%';
+
+    if (mpVolIcon) {
+      if (musicVol === 0) {
+        mpVolIcon.innerHTML = '<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>';
+      } else if (musicVol < 50) {
+        mpVolIcon.innerHTML = '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>';
+      } else {
+        mpVolIcon.innerHTML = '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>';
+      }
+    }
+  }
+  applyMusicVolume(musicVol);
+
+  mpVolBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (window.innerWidth <= 600) {
+      mpVolWrap?.classList.toggle('open');
+    } else {
+      applyMusicVolume(musicVol > 0 ? 0 : lastNonZeroVol);
+    }
+  });
+  mpVolSlider?.addEventListener('input', (e) => {
+    e.stopPropagation();
+    applyMusicVolume(e.target.value);
+  });
+  mpVolWrap?.addEventListener('click', (e) => e.stopPropagation());
+  document.addEventListener('click', (e) => {
+    if (mpVolWrap && !mpVolWrap.contains(e.target)) {
+      mpVolWrap.classList.remove('open');
+    }
+  });
+
+  /* ── Beat / Climax Detection (Web Audio Analyser) ──────── */
+  let beatAudioCtx = null;
+  let beatAnalyser = null;
+  let beatSource = null;
+  let beatDataArray = null;
+  let beatLoopRunning = false;
+
+  function setupBeatAnalyser() {
+    if (!canUseCorsAnalyser || !pAudioMain || useFallbackAudio || beatSource) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      beatAudioCtx = new AudioCtx();
+      beatAnalyser = beatAudioCtx.createAnalyser();
+      beatAnalyser.fftSize = 512;
+      beatAnalyser.smoothingTimeConstant = 0.65;
+      beatSource = beatAudioCtx.createMediaElementSource(pAudioMain);
+      beatSource.connect(beatAnalyser);
+      beatAnalyser.connect(beatAudioCtx.destination);
+      beatDataArray = new Uint8Array(beatAnalyser.frequencyBinCount);
+    } catch (err) {
+      console.warn('[BeatAnalyser] Disabled:', err);
+      beatAnalyser = null;
+    }
+  }
+
+  function startBeatLoop() {
+    if (beatLoopRunning) return;
+    beatLoopRunning = true;
+
+    window.LazerAudioReactive = { bass: 0, vocal: 0, level: 0, beat: 0, isPlaying: false };
+
+    const bassHist = [];
+    const vocalHist = [];
+    const maxHist = 36;
+    let beatImpulse = 0;
+    let smoothLevel = 0;
+    let lastHitAt = 0;
+
+    function tickBeat() {
+      const isPlaying = !!(pAudio && !pAudio.paused && !pAudio.ended);
+      let bassNorm = 0;
+      let vocalNorm = 0;
+
+      if (isPlaying && beatAnalyser && !useFallbackAudio && beatDataArray) {
+        beatAnalyser.getByteFrequencyData(beatDataArray);
+
+        // Bass / Kick (0..5 ~ 0-430Hz)
+        let bassSum = 0;
+        for (let i = 0; i <= 5; i++) bassSum += beatDataArray[i];
+        const bassAvg = bassSum / 6;
+
+        // Giọng hát (Vocals) & Melody (3..28 ~ 250Hz-2400Hz)
+        let vocalSum = 0;
+        for (let i = 3; i <= 28; i++) vocalSum += beatDataArray[i];
+        const vocalAvg = vocalSum / 26;
+
+        const rollingBass = bassHist.length
+          ? bassHist.reduce((a, b) => a + b, 0) / bassHist.length
+          : bassAvg;
+        const rollingVocal = vocalHist.length
+          ? vocalHist.reduce((a, b) => a + b, 0) / vocalHist.length
+          : vocalAvg;
+
+        bassHist.push(bassAvg);
+        vocalHist.push(vocalAvg);
+        if (bassHist.length > maxHist) bassHist.shift();
+        if (vocalHist.length > maxHist) vocalHist.shift();
+
+        bassNorm = Math.min(1, Math.max(0, (bassAvg - 25) / 180));
+        vocalNorm = Math.min(1, Math.max(0, (vocalAvg - 18) / 145));
+
+        const combined = Math.max(bassNorm * 0.9, vocalNorm * 1.12);
+        smoothLevel += (combined - smoothLevel) * 0.28;
+
+        const now = performance.now();
+        // Nhạy với cả cú đập bass lẫn đoạn cao trào giọng hát
+        const isBassHit = bassAvg > 78 && bassAvg > rollingBass * 1.13;
+        const isVocalPeak = vocalAvg > 54 && vocalAvg > rollingVocal * 1.14;
+
+        if ((isBassHit || isVocalPeak) && (now - lastHitAt) > 115) {
+          const strength = Math.max(
+            isBassHit ? (bassAvg - 65) / 140 : 0,
+            isVocalPeak ? (vocalAvg - 45) / 110 : 0
+          );
+          beatImpulse = Math.max(beatImpulse, Math.min(1, 0.35 + strength));
+          lastHitAt = now;
+        }
+      } else if (isPlaying) {
+        // Fallback nhẹ khi trình duyệt chạy file:// hoặc host không có CORS
+        const t = pAudio ? (pAudio.currentTime || 0) : 0;
+        const wave = (Math.sin(t * 7.2) + Math.cos(t * 11.4) + 2) / 4;
+        bassNorm = wave * 0.45;
+        vocalNorm = wave * 0.55;
+        smoothLevel += (wave * 0.5 - smoothLevel) * 0.2;
+        if (wave > 0.82) beatImpulse = Math.max(beatImpulse, 0.45);
+      } else {
+        smoothLevel *= 0.88;
+      }
+
+      beatImpulse *= 0.85;
+      if (beatImpulse < 0.015) beatImpulse = 0;
+
+      // Chia sẻ tín hiệu nhạc cho các hạt nền
+      window.LazerAudioReactive.bass = bassNorm;
+      window.LazerAudioReactive.vocal = vocalNorm;
+      window.LazerAudioReactive.level = smoothLevel;
+      window.LazerAudioReactive.beat = beatImpulse;
+      window.LazerAudioReactive.isPlaying = isPlaying;
+
+      // Tổng hợp nhịp đập (cộng hưởng êm theo giọng hát + đập mạnh ở peak)
+      const totalPunch = Math.min(1, beatImpulse * 0.78 + smoothLevel * 0.42);
+
+      if (mpCard) {
+        if (totalPunch > 0.06 && isPlaying) {
+          mpCard.classList.add('beat-hit');
+          mpCard.style.setProperty('--beat-scale', (1 + totalPunch * 0.068).toFixed(4));
+          mpCard.style.setProperty('--beat-glow', Math.round(12 + totalPunch * 26) + 'px');
+          mpCard.style.setProperty('--beat-alpha', (0.2 + totalPunch * 0.62).toFixed(2));
+          mpCard.style.setProperty('--beat-border', (0.24 + totalPunch * 0.58).toFixed(2));
+        } else {
+          mpCard.classList.remove('beat-hit');
+          mpCard.style.setProperty('--beat-scale', '1');
+        }
+      }
+      requestAnimationFrame(tickBeat);
+    }
+    requestAnimationFrame(tickBeat);
+  }
+  startBeatLoop();
 
   let currentTrackIdx = 0;
   let isSeeking = false;
@@ -283,9 +547,16 @@ document.addEventListener('DOMContentLoaded', () => {
     currentTrackIdx = idx;
 
     const track = list[currentTrackIdx];
-    if (pAudio) {
-      if (pAudio.src !== track.src) {
-        pAudio.src = track.src;
+    const targetUrl = new URL(track.src, window.location.href).href;
+
+    // Reset về audio chính hỗ trợ phân tích nhịp beat nếu có thể
+    useFallbackAudio = false;
+    if (pAudioFallback && !pAudioFallback.paused) pAudioFallback.pause();
+    pAudio = pAudioMain;
+
+    if (pAudioMain) {
+      if (pAudioMain.src !== targetUrl) {
+        pAudioMain.src = track.src;
       }
     }
     if (mpCover) {
@@ -348,7 +619,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!pAudio) return;
     // Music player hoạt động độc lập, khi phát sẽ tắt tiếng video nền để tránh lộn nhạc
     pAudio.muted = false;
-    pAudio.volume = 0.8;
+    pAudio.volume = musicVol / 100;
+
+    if (!useFallbackAudio && canUseCorsAnalyser) {
+      setupBeatAnalyser();
+      if (beatAudioCtx && beatAudioCtx.state === 'suspended') {
+        beatAudioCtx.resume().catch(() => { });
+      }
+    }
 
     pAudio.play().then(() => {
       mpCard?.classList.add('playing');
@@ -413,7 +691,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Chạm/Click vào khối vuông popup nhạc để mở rộng thông tin
   mpCard?.addEventListener('click', (e) => {
-    if (e.target.closest('#mp-mini-play') || e.target.closest('.mp-btn') || e.target.closest('.mp-seek-bar') || e.target.closest('#mp-drawer')) {
+    if (e.target.closest('#mp-mini-play') || e.target.closest('.mp-btn') || e.target.closest('.mp-vol-wrap') || e.target.closest('.mp-seek-bar') || e.target.closest('#mp-drawer')) {
       return;
     }
     const isExp = mpCard.classList.toggle('expanded');
@@ -476,8 +754,44 @@ document.addEventListener('DOMContentLoaded', () => {
   mpNextBtn?.addEventListener('click', () => {
     loadTrack(currentTrackIdx + 1, true);
   });
-  pAudio?.addEventListener('ended', () => {
-    loadTrack(currentTrackIdx + 1, true);
+  function bindAudioEvents(el) {
+    if (!el) return;
+    el.addEventListener('ended', () => {
+      if (pAudio === el) loadTrack(currentTrackIdx + 1, true);
+    });
+    el.addEventListener('timeupdate', () => {
+      if (pAudio !== el || isSeeking) return;
+      const cur = el.currentTime || 0;
+      const dur = el.duration || 0;
+      if (mpCurTime) mpCurTime.textContent = fmtTime(cur);
+      if (mpDurTime) mpDurTime.textContent = dur ? fmtTime(dur) : '0:00';
+      if (mpSeekFill && dur > 0) {
+        const pct = (cur / dur) * 100;
+        mpSeekFill.style.width = pct + '%';
+      }
+      syncLyrics();
+    });
+    el.addEventListener('loadedmetadata', () => {
+      if (pAudio === el && mpDurTime && el.duration) {
+        mpDurTime.textContent = fmtTime(el.duration);
+      }
+    });
+  }
+  bindAudioEvents(pAudioMain);
+  bindAudioEvents(pAudioFallback);
+
+  // Nếu link ngoài không hỗ trợ CORS khiến audio chính báo lỗi -> tự chuyển sang audio dự phòng không CORS
+  pAudioMain?.addEventListener('error', () => {
+    if (useFallbackAudio || !pAudioFallback) return;
+    const list = getPlaylist();
+    const track = list[currentTrackIdx];
+    if (!track || !track.src) return;
+    console.warn('[MusicPlayer] Fallback sang audio thường do nguồn ngoài không hỗ trợ CORS:', track.src);
+    useFallbackAudio = true;
+    pAudio = pAudioFallback;
+    pAudioFallback.src = track.src;
+    pAudioFallback.volume = musicVol / 100;
+    playTrack();
   });
 
   // Tua nhạc (Seekbar click & drag)
@@ -489,26 +803,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   mpSeekBar?.addEventListener('click', seekTo);
-
-  // Time update
-  pAudio?.addEventListener('timeupdate', () => {
-    if (!pAudio || isSeeking) return;
-    const cur = pAudio.currentTime || 0;
-    const dur = pAudio.duration || 0;
-    if (mpCurTime) mpCurTime.textContent = fmtTime(cur);
-    if (mpDurTime) mpDurTime.textContent = dur ? fmtTime(dur) : '0:00';
-    if (mpSeekFill && dur > 0) {
-      const pct = (cur / dur) * 100;
-      mpSeekFill.style.width = pct + '%';
-    }
-    syncLyrics();
-  });
-
-  pAudio?.addEventListener('loadedmetadata', () => {
-    if (mpDurTime && pAudio.duration) {
-      mpDurTime.textContent = fmtTime(pAudio.duration);
-    }
-  });
 
   // Toggle playlist drawer
   mpToggleDrawer?.addEventListener('click', (e) => {
@@ -677,6 +971,7 @@ document.addEventListener('DOMContentLoaded', () => {
       panelInfo.classList.remove('open');
     }
     sideBackdrop?.classList.remove('open');
+    document.body.classList.remove('panel-open');
   }
 
   sideBackdrop?.addEventListener('click', closeAllRightPanels);
@@ -747,6 +1042,7 @@ document.addEventListener('DOMContentLoaded', () => {
     closeAllRightPanels();
     close(); // đóng left sidebar
     sideBackdrop?.classList.add('open');
+    document.body.classList.add('panel-open');
     panelNewsfeed?.classList.add('open');
 
     updateAdminPanelsUI();
@@ -1081,6 +1377,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function openGalleryPanel() {
     closeAllRightPanels();
     sideBackdrop?.classList.add('open');
+    document.body.classList.add('panel-open');
     panelGallery?.classList.add('open');
 
     updateAdminPanelsUI();
@@ -1343,6 +1640,7 @@ document.addEventListener('DOMContentLoaded', () => {
     closeAllRightPanels();
     close(); // đóng left sidebar
     sideBackdrop?.classList.add('open');
+    document.body.classList.add('panel-open');
     panelInfo?.classList.add('open');
 
     updateAdminPanelsUI();
@@ -2264,6 +2562,98 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Khởi chạy bộ lắng nghe IP Analytics
   initVisitorAnalytics();
+
+  /* ── Profile Typewriter Bio (đọc từ js/profile-bio.js) ────── */
+  (function initProfileTypewriter() {
+    const el = document.getElementById('fp-typewriter');
+    if (!el) return;
+    const cfg = window.PROFILE_BIO_CONFIG || {};
+    const phrases = (Array.isArray(cfg.lines) && cfg.lines.length > 0)
+      ? cfg.lines
+      : ['welcome to DuongLam ♡'];
+    const typeSpeed = Number(cfg.typeSpeed) || 65;
+    const deleteSpeed = Number(cfg.deleteSpeed) || 35;
+    const pauseTime = Number(cfg.pauseTime) || 2200;
+
+    let pIdx = 0;
+    let cIdx = 0;
+    let deleting = false;
+
+    function step() {
+      const cur = String(phrases[pIdx] || '');
+      if (!deleting) {
+        cIdx++;
+        el.textContent = cur.slice(0, cIdx);
+        if (cIdx >= cur.length) {
+          deleting = true;
+          setTimeout(step, pauseTime);
+          return;
+        }
+        setTimeout(step, typeSpeed + Math.random() * 25);
+      } else {
+        cIdx--;
+        el.textContent = cur.slice(0, cIdx);
+        if (cIdx <= 0) {
+          deleting = false;
+          pIdx = (pIdx + 1) % phrases.length;
+          setTimeout(step, 350);
+          return;
+        }
+        setTimeout(step, deleteSpeed);
+      }
+    }
+    step();
+  })();
+
+  /* ── Discord Status Card (Chạy riêng, luôn Online, nhiều giờ, nhấn mở trang cá nhân) ── */
+  (function initDiscordPresence() {
+    const DISCORD_PROFILE_URL = 'https://discord.com/users/841525494146793523';
+    const dcDot = document.getElementById('dc-status-dot');
+    const dcCard = document.getElementById('dc-activity-card');
+    const dcLargeImg = document.getElementById('dc-act-large-img');
+    const dcSmallImg = document.getElementById('dc-act-small-img');
+    const dcFallbackIcon = document.getElementById('dc-act-fallback-icon');
+    const dcActLabel = document.getElementById('dc-act-label');
+    const dcActName = document.getElementById('dc-act-name');
+    const dcActDetails = document.getElementById('dc-act-details');
+    const dcActState = document.getElementById('dc-act-state');
+    const dcActTime = document.getElementById('dc-act-time');
+
+    if (!dcCard) return;
+
+    // Luôn Online & nhấn vào mở thẳng trang cá nhân Discord
+    dcCard.href = DISCORD_PROFILE_URL;
+    if (dcDot) {
+      dcDot.className = 'fp-dc-dot online';
+      dcDot.title = 'Online trên Discord';
+    }
+    if (dcLargeImg) dcLargeImg.style.display = 'none';
+    if (dcSmallImg) dcSmallImg.style.display = 'none';
+    if (dcFallbackIcon) dcFallbackIcon.style.display = 'flex';
+    if (dcActLabel) dcActLabel.textContent = 'Discord';
+    if (dcActName) dcActName.textContent = 'Online';
+    if (dcActDetails) {
+      dcActDetails.textContent = 'Bấm để mở trang cá nhân Discord';
+      dcActDetails.style.display = 'block';
+    }
+    if (dcActState) dcActState.style.display = 'none';
+
+    // Mốc thời gian từ năm 1970 -> hiển thị số giờ khủng (~498xxx:xx:xx) và nhảy giây liên tục
+    const START_TIMESTAMP_MS = 0;
+
+    function updateTimer() {
+      if (!dcActTime) return;
+      const diff = Math.max(0, Math.floor((Date.now() - START_TIMESTAMP_MS) / 1000));
+      const h = Math.floor(diff / 3600);
+      const m = Math.floor((diff % 3600) / 60);
+      const s = diff % 60;
+      dcActTime.style.display = 'block';
+      dcActTime.textContent = `● ${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    updateTimer();
+    setInterval(updateTimer, 1000);
+  })();
 
   /* ── FPS counter ───────────────────────────────────────── */
   const fpsV = document.getElementById('fps-val');

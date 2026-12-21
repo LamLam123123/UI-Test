@@ -17,6 +17,16 @@
 
 <body>
 
+  <!-- ── SPLASH SCREEN (NỀN ĐEN, CHỮ TRẮNG, GÕ & XÓA CHỮ) ───── -->
+  <div class="splash-screen" id="splash-screen" role="button" tabindex="0" aria-label="Nhấn để vào trang web">
+    <div class="splash-center">
+      <div class="splash-title-row">
+        <span class="splash-typed" id="splash-typed"></span><span class="splash-cursor" id="splash-cursor">|</span>
+      </div>
+      <div class="splash-press" id="splash-press">press me</div>
+    </div>
+  </div>
+
   <!-- ── BACKGROUND ─────────────────────────────────────────── -->
   <div class="lazer-bg-wrap">
     <div class="lazer-custom-bg">
@@ -27,15 +37,45 @@
     <canvas id="lazer-triangles"></canvas>
   </div>
 
-  <!-- ── FLOATING PROFILE (top-left, always visible) ────────── -->
-  <div class="floating-profile" id="floating-profile" title="Cài đặt & Profile">
-    <div class="fp-avatar-ring">
-      <img src="https://files.catbox.moe/6797h4.png" id="fp-avatar" class="fp-avatar" alt="Avatar"
-        onerror="this.src='_backup_media/ava1.png'">
+  <!-- ── FLOATING PROFILE + DISCORD ACTIVITY (top-left, 1 profile duy nhất) ── -->
+  <div class="fp-top-group" id="fp-top-group">
+    <div class="floating-profile" id="floating-profile" title="Cài đặt & Profile">
+      <div class="fp-avatar-wrap">
+        <div class="fp-avatar-ring">
+          <img src="https://files.catbox.moe/6797h4.png" id="fp-avatar" class="fp-avatar" alt="Avatar"
+            onerror="this.src='_backup_media/ava1.png'">
+        </div>
+        <span class="fp-dc-dot online" id="dc-status-dot" title="Online trên Discord"></span>
+      </div>
+      <div class="fp-meta">
+        <span class="fp-name" id="fp-name">Lam</span>
+        <div class="fp-typewriter-row">
+          <span class="fp-typewriter" id="fp-typewriter"></span><span class="fp-cursor">|</span>
+        </div>
+      </div>
     </div>
-    <div class="fp-meta">
-      <span class="fp-name" id="fp-name">DLam Uwa Uwa</span>
-    </div>
+
+    <!-- Khung hoạt động Discord (chỉ hiện từ trên xuống khi rê chuột vào Avatar / Tên / Bio) -->
+    <a href="https://discord.com/users/841525494146793523" target="_blank" rel="noopener noreferrer"
+      class="dc-activity-card" id="dc-activity-card" title="Xem Discord">
+      <div class="dc-act-img-wrap" id="dc-act-img-wrap">
+        <img id="dc-act-large-img" class="dc-act-large-img" alt="Activity" style="display:none;">
+        <img id="dc-act-small-img" class="dc-act-small-img" alt="" style="display:none;">
+        <div id="dc-act-fallback-icon" class="dc-act-fallback-icon">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
+          </svg>
+        </div>
+      </div>
+      <div class="dc-act-meta">
+        <div class="dc-act-label" id="dc-act-label">Discord</div>
+        <div class="dc-act-name" id="dc-act-name">Online</div>
+        <div class="dc-act-details" id="dc-act-details">Bấm để mở hồ sơ Discord</div>
+        <div class="dc-act-state" id="dc-act-state" style="display:none;"></div>
+        <div class="dc-act-time" id="dc-act-time"></div>
+      </div>
+    </a>
   </div>
 
   <!-- ── LEFT SIDEBAR DRAWER ────────────────────────────────── -->
@@ -470,11 +510,13 @@
             <div class="ov-toolbar-btns">
               <button type="button" class="lz-btn lz-btn-s" id="btn-clean-foreign-ips"
                 style="display:none; color:var(--lazer-yellow); border-color: rgba(255,204,0,.35);"
-                title="Xóa các IP ngoài Việt Nam đã lưu trước đó">🧹 Dọn IP nước ngoài (<span id="foreign-ip-count">0</span>)</button>
+                title="Xóa các IP ngoài Việt Nam đã lưu trước đó">🧹 Dọn IP nước ngoài (<span
+                  id="foreign-ip-count">0</span>)</button>
               <button type="button" class="lz-btn lz-btn-s" id="btn-refresh-ips" title="Tải lại dữ liệu">🔄 Làm
                 mới</button>
               <button type="button" class="lz-btn lz-btn-s" id="btn-clear-ips"
-                style="color:var(--lazer-red); border-color: rgba(255,100,100,.3);" title="Xóa toàn bộ lịch sử IP">🗑️ Xóa tất
+                style="color:var(--lazer-red); border-color: rgba(255,100,100,.3);" title="Xóa toàn bộ lịch sử IP">🗑️
+                Xóa tất
                 cả</button>
             </div>
           </div>
@@ -546,6 +588,7 @@
   <!-- ── MUSIC PLAYER POPUP (PC: Bottom-Right, Mobile: Bottom-Center) ── -->
   <div class="music-popup-card" id="music-popup">
     <audio id="player-audio" preload="auto"></audio>
+    <audio id="player-audio-fallback" preload="auto"></audio>
 
     <!-- Player Main Bar -->
     <div class="mp-bar">
@@ -570,6 +613,20 @@
       </div>
 
       <div class="mp-controls">
+        <!-- Nút chỉnh âm lượng ngay bên cạnh nút phát bài trước -->
+        <div class="mp-vol-wrap" id="mp-vol-wrap">
+          <button type="button" class="mp-btn mp-btn-vol" id="mp-vol-btn" title="Âm lượng">
+            <svg id="mp-vol-icon" viewBox="0 0 24 24">
+              <path
+                d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" />
+            </svg>
+          </button>
+          <div class="mp-vol-popover" id="mp-vol-popover">
+            <input type="range" id="mp-vol-slider" class="mp-vol-slider" min="0" max="100" value="80"
+              aria-label="Âm lượng nhạc">
+            <span class="mp-vol-pct" id="mp-vol-pct">80%</span>
+          </div>
+        </div>
         <button class="mp-btn" id="mp-prev" title="Bài trước">
           <svg viewBox="0 0 24 24">
             <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
@@ -882,6 +939,7 @@
   <!-- ── SCRIPTS ────────────────────────────────────────────── -->
   <script src="js/firebase-config.js"></script>
   <script src="js/lazer-triangles.js"></script>
+  <script src="js/profile-bio.js"></script>
   <script src="js/topbar.js"></script>
 
 </body>

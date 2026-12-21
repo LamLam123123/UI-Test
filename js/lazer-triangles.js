@@ -1,5 +1,5 @@
 /* ==========================================================================
-   AUTHENTIC OSU! LAZER TRIANGLES BACKGROUND SYSTEM
+   FLOATING LUMINOUS DUST PARTICLES (AUDIO-REACTIVE + MULTI-DIRECTION + MOUSE PUSH)
    ========================================================================== */
 
 (function () {
@@ -10,90 +10,165 @@
   let width = (canvas.width = window.innerWidth);
   let height = (canvas.height = window.innerHeight);
 
-  // Responsive resize
   window.addEventListener('resize', () => {
     width = canvas.width = window.innerWidth;
     height = canvas.height = window.innerHeight;
   });
 
-  // Mouse Parallax
-  let mouseX = 0;
-  let mouseY = 0;
-  let targetMouseX = 0;
-  let targetMouseY = 0;
+  // Vị trí con trỏ chuột thực tế & Parallax nhẹ
+  let cursorX = -9999;
+  let cursorY = -9999;
+  let mouseParallaxX = 0;
+  let mouseParallaxY = 0;
+  let targetParallaxX = 0;
+  let targetParallaxY = 0;
 
   window.addEventListener('mousemove', (e) => {
-    targetMouseX = (e.clientX / width - 0.5) * 30;
-    targetMouseY = (e.clientY / height - 0.5) * 30;
+    cursorX = e.clientX;
+    cursorY = e.clientY;
+    targetParallaxX = (e.clientX / width - 0.5) * 24;
+    targetParallaxY = (e.clientY / height - 0.5) * 24;
+  }, { passive: true });
+
+  window.addEventListener('mouseleave', () => {
+    cursorX = -9999;
+    cursorY = -9999;
   });
 
-  class Triangle {
+  class DustParticle {
     constructor(initial = true) {
       this.reset(initial);
     }
 
     reset(initial = false) {
-      this.x = Math.random() * (width + 100) - 50;
-      this.y = initial ? Math.random() * (height + 100) - 50 : height + Math.random() * 80 + 30;
-      this.size = Math.random() * 85 + 30; // size 30px to 115px
-      this.depth = Math.random() * 0.8 + 0.2; // depth factor (0.2 to 1.0)
-      this.speed = (Math.random() * 0.5 + 0.25) * this.depth;
-      this.alpha = (Math.random() * 0.08 + 0.03) * this.depth;
-      
-      // Frosted glass white & luminous silver particles
-      const randColor = Math.random();
-      if (randColor < 0.65) {
-        this.colorPrefix = 'rgba(255, 255, 255, '; // Pure luminous white
-      } else if (randColor < 0.85) {
-        this.colorPrefix = 'rgba(235, 240, 255, '; // Cool frosted ice
+      const margin = 40;
+      this.x = Math.random() * (width + margin * 2) - margin;
+      this.y = Math.random() * (height + margin * 2) - margin;
+
+      if (!initial) {
+        // Khi bay ra khỏi màn hình thì xuất hiện lại ở một cạnh ngẫu nhiên
+        const edge = Math.floor(Math.random() * 4);
+        if (edge === 0) { this.x = Math.random() * width; this.y = -20; }
+        else if (edge === 1) { this.x = width + 20; this.y = Math.random() * height; }
+        else if (edge === 2) { this.x = Math.random() * width; this.y = height + 20; }
+        else { this.x = -20; this.y = Math.random() * height; }
+      }
+
+      // Độ sâu & kích thước hạt trắng to nhỏ khác nhau (1.5px -> 9.5px)
+      this.depth = Math.random() * 0.75 + 0.25;
+      const sizeRoll = Math.random();
+      if (sizeRoll < 0.62) {
+        this.baseRadius = Math.random() * 1.8 + 1.4; // Hạt nhỏ mịn
+      } else if (sizeRoll < 0.90) {
+        this.baseRadius = Math.random() * 2.5 + 3.2; // Hạt vừa
       } else {
-        this.colorPrefix = 'rgba(210, 220, 240, '; // Soft silver
+        this.baseRadius = Math.random() * 3.5 + 6.0; // Hạt bokeh lớn mờ ảo
       }
 
-      this.rotation = Math.random() * Math.PI * 2;
-      this.rotSpeed = (Math.random() - 0.5) * 0.006;
-    }
+      // Hướng bay ngẫu nhiên 360 độ (lơ lửng nhiều hướng)
+      const angle = Math.random() * Math.PI * 2;
+      const baseSpeed = (Math.random() * 0.35 + 0.14) * this.depth;
+      this.vx = Math.cos(angle) * baseSpeed;
+      this.vy = Math.sin(angle) * baseSpeed;
 
-    update() {
-      this.y -= this.speed;
-      this.rotation += this.rotSpeed;
+      // Đẩy mượt khi chuột lướt qua
+      this.pushVx = 0;
+      this.pushVy = 0;
 
-      if (this.y < -this.size * 2) {
-        this.reset(false);
+      // Sóng uốn lượn nhẹ khi bay
+      this.swayPhase = Math.random() * Math.PI * 2;
+      this.swaySpeed = Math.random() * 0.015 + 0.008;
+      this.swayAmp = Math.random() * 0.18 + 0.05;
+
+      // Độ sáng & sắc trắng
+      this.baseAlpha = (this.baseRadius > 5.5)
+        ? (Math.random() * 0.16 + 0.08)
+        : (Math.random() * 0.42 + 0.22);
+
+      const tintRoll = Math.random();
+      if (tintRoll < 0.75) {
+        this.rgb = '255, 255, 255';
+      } else if (tintRoll < 0.9) {
+        this.rgb = '235, 244, 255';
+      } else {
+        this.rgb = '255, 236, 248';
       }
     }
 
-    draw(ctx, offsetX, offsetY) {
-      ctx.save();
-      // Apply parallax offset based on depth
-      const px = this.x + offsetX * this.depth;
-      const py = this.y + offsetY * this.depth;
+    update(audio) {
+      const musicLevel = audio ? (audio.level || 0) : 0;
+      const musicBeat = audio ? (audio.beat || 0) : 0;
+      const isPlaying = audio ? !!audio.isPlaying : false;
 
-      ctx.translate(px, py);
-      ctx.rotate(this.rotation);
-      ctx.fillStyle = this.colorPrefix + this.alpha + ')';
+      // Tốc độ trôi tăng nhẹ theo nhạc
+      const speedMult = isPlaying ? (1 + musicLevel * 1.9 + musicBeat * 1.6) : 1;
 
+      this.swayPhase += this.swaySpeed * (isPlaying ? (1 + musicLevel * 0.8) : 1);
+      const swayX = Math.cos(this.swayPhase) * this.swayAmp;
+      const swayY = Math.sin(this.swayPhase * 0.85) * this.swayAmp;
+
+      // Tương tác khi con trỏ chuột rê qua: hạt bay nhẹ tản ra xung quanh
+      const px = this.x + mouseParallaxX * this.depth;
+      const py = this.y + mouseParallaxY * this.depth;
+      const dx = px - cursorX;
+      const dy = py - cursorY;
+      const distSq = dx * dx + dy * dy;
+      const hoverRadius = 125;
+
+      if (distSq < hoverRadius * hoverRadius && distSq > 0.1) {
+        const dist = Math.sqrt(distSq);
+        const force = (1 - dist / hoverRadius) * 0.48 * this.depth;
+        this.pushVx += (dx / dist) * force;
+        this.pushVy += (dy / dist) * force;
+      }
+
+      // Giảm dần lực đẩy từ chuột
+      this.pushVx *= 0.93;
+      this.pushVy *= 0.93;
+
+      this.x += (this.vx * speedMult) + swayX + this.pushVx;
+      this.y += (this.vy * speedMult) + swayY + this.pushVy;
+
+      const pad = 45;
+      if (this.x < -pad) this.x = width + pad;
+      else if (this.x > width + pad) this.x = -pad;
+      if (this.y < -pad) this.y = height + pad;
+      else if (this.y > height + pad) this.y = -pad;
+    }
+
+    draw(ctx, audio) {
+      const musicLevel = audio ? (audio.level || 0) : 0;
+      const musicBeat = audio ? (audio.beat || 0) : 0;
+      const isPlaying = audio ? !!audio.isPlaying : false;
+
+      const px = this.x + mouseParallaxX * this.depth;
+      const py = this.y + mouseParallaxY * this.depth;
+
+      const pulseScale = isPlaying ? (1 + musicLevel * 0.35 + musicBeat * 0.45) : 1;
+      const r = this.baseRadius * pulseScale;
+      const alpha = Math.min(0.95, this.baseAlpha + (isPlaying ? (musicLevel * 0.22 + musicBeat * 0.25) : 0));
+
+      // Vẽ quầng sáng mềm xung quanh hạt đốm trắng
+      const glowRadius = r * 2.8;
+      const grad = ctx.createRadialGradient(px, py, 0, px, py, glowRadius);
+      grad.addColorStop(0, `rgba(${this.rgb}, ${alpha.toFixed(3)})`);
+      grad.addColorStop(0.42, `rgba(${this.rgb}, ${(alpha * 0.45).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(${this.rgb}, 0)`);
+
+      ctx.fillStyle = grad;
       ctx.beginPath();
-      const r = this.size;
-      // Equilateral triangle
-      ctx.moveTo(0, -r);
-      ctx.lineTo(r * 0.866, r * 0.5);
-      ctx.lineTo(-r * 0.866, r * 0.5);
-      ctx.closePath();
+      ctx.arc(px, py, glowRadius, 0, Math.PI * 2);
       ctx.fill();
-
-      ctx.restore();
     }
   }
 
-  // Generate triangle particles (Tối ưu hóa: 30-35 hạt để giữ 60fps mượt mà, không lag)
-  const PARTICLE_COUNT = Math.min(Math.max(Math.floor((width * height) / 36000), 18), 32);
-  const triangles = [];
+  // Số lượng hạt vừa phải (22 - 36 hạt) để thoáng mắt & mượt 60fps
+  const PARTICLE_COUNT = Math.min(Math.max(Math.floor((width * height) / 42000), 22), 36);
+  const particles = [];
   for (let i = 0; i < PARTICLE_COUNT; i++) {
-    triangles.push(new Triangle(true));
+    particles.push(new DustParticle(true));
   }
 
-  // Animation Loop
   let isTabVisible = true;
   document.addEventListener('visibilitychange', () => {
     isTabVisible = !document.hidden;
@@ -105,15 +180,15 @@
       return;
     }
 
-    // Smooth lerp mouse parallax
-    mouseX += (targetMouseX - mouseX) * 0.05;
-    mouseY += (targetMouseY - mouseY) * 0.05;
+    mouseParallaxX += (targetParallaxX - mouseParallaxX) * 0.05;
+    mouseParallaxY += (targetParallaxY - mouseParallaxY) * 0.05;
 
     ctx.clearRect(0, 0, width, height);
 
-    for (let i = 0; i < triangles.length; i++) {
-      triangles[i].update();
-      triangles[i].draw(ctx, mouseX, mouseY);
+    const audio = window.LazerAudioReactive || null;
+    for (let i = 0; i < particles.length; i++) {
+      particles[i].update(audio);
+      particles[i].draw(ctx, audio);
     }
 
     requestAnimationFrame(render);
