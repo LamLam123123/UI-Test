@@ -32,10 +32,25 @@
   -webkit-user-drag: none
 }
 
+html {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 body {
-  width: 100vw;
-  height: 100vh;
-  overflow: hidden;
+  width: 100%;
+  min-height: 100vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   background: #0b0a10;
   color: var(--lazer-text);
   font-family: var(--font-main)
@@ -93,6 +108,15 @@ body {
   align-items: flex-start;
   gap: 10px;
   pointer-events: none;
+  transform: translateY(calc(var(--scroll-p, 0) * -150px));
+  opacity: calc(1 - var(--scroll-p, 0) * 1.45);
+  will-change: transform, opacity;
+}
+
+body.zing-open .fp-top-group,
+body.zing-open .floating-profile,
+body.zing-open .dc-activity-card {
+  pointer-events: none !important;
 }
 
 .floating-profile {
@@ -4617,4 +4641,816 @@ body.sb-open .music-lyrics-bubble,
 @keyframes splashPressPulse {
   0%, 100% { opacity: 0.45; }
   50% { opacity: 1; }
+}
+
+/* ==========================================================================
+   ZING MP3 STYLE FULL MUSIC UI (SCROLL-DRIVEN, ẨN THANH CUỘN)
+   ========================================================================== */
+.scroll-track {
+  position: relative;
+  width: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.scroll-spacer {
+  height: 100vh;
+  width: 100%;
+}
+
+.zing-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 995;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: var(--zing-p, 0);
+  pointer-events: none;
+  overflow: hidden;
+  will-change: opacity;
+}
+
+.zing-stage.interactive {
+  pointer-events: auto;
+}
+
+/* Nền ảnh bìa làm mờ kiểu Zing MP3 / Apple Music */
+.zing-bg-layer {
+  position: absolute;
+  inset: -40px;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.zing-bg-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(55px) saturate(1.45) brightness(0.45);
+  transform: scale(1.12);
+  transition: opacity 0.6s ease;
+}
+
+.zing-bg-scrim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 30% 45%, rgba(16, 14, 26, 0.35) 0%, rgba(8, 8, 14, 0.85) 100%);
+}
+
+/* Vỏ giao diện phóng to dần khi cuộn */
+.zing-shell {
+  position: relative;
+  z-index: 1;
+  width: min(1140px, 94vw);
+  height: min(86vh, 690px);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px 34px 28px;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
+  transform:
+    translateY(calc((1 - var(--zing-p, 0)) * 75px))
+    scale(calc(0.74 + var(--zing-p, 0) * 0.26));
+  transform-origin: center center;
+  will-change: transform;
+}
+
+/* Topbar trong Zing UI */
+.zing-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.zing-now-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.zing-now-pill strong {
+  color: #ffffff;
+}
+
+.zing-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #55ff98;
+  box-shadow: 0 0 10px rgba(85, 255, 152, 0.85);
+}
+
+.zing-top-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.zing-pill-btn {
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.72);
+  font-family: var(--font-main);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.zing-pill-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.zing-pill-btn.active {
+  color: #0b0a10;
+  background: #ffffff;
+  border-color: #ffffff;
+  box-shadow: 0 0 16px rgba(255, 255, 255, 0.35);
+}
+
+/* Main 2 columns */
+.zing-main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(290px, 370px) 1fr;
+  gap: 42px;
+  align-items: center;
+}
+
+/* Cột trái: Đĩa xoay tròn */
+.zing-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+  min-width: 0;
+}
+
+.zing-disc-stage {
+  position: relative;
+  width: min(260px, 100%);
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.zing-disc-glow {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.28) 0%, transparent 72%);
+  filter: blur(18px);
+  opacity: 0.45;
+  transform: scale(var(--zing-beat-scale, 1));
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+}
+
+.zing-disc {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  padding: 10px;
+  background: radial-gradient(circle at center, #1b1a24 0%, #09090d 65%, #1c1b26 100%);
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.72), 0 0 24px rgba(255, 255, 255, 0.08);
+  animation: zingSpin 18s linear infinite;
+  animation-play-state: paused;
+  scale: var(--zing-beat-scale, 1);
+}
+
+.zing-stage.playing .zing-disc {
+  animation-play-state: running;
+}
+
+.zing-disc.beat-hit {
+  border-color: rgba(255, 255, 255, var(--beat-border, 0.65));
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.72), 0 0 var(--beat-glow, 30px) rgba(255, 255, 255, var(--beat-alpha, 0.5));
+}
+
+@keyframes zingSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.zing-cover {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+.zing-disc-ring {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+}
+
+.zing-disc-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #0d0c13;
+  border: 3px solid rgba(255, 255, 255, 0.35);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+}
+
+.zing-track-info {
+  width: 100%;
+  text-align: center;
+}
+
+.zing-title {
+  font-size: 21px;
+  font-weight: 800;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.75);
+}
+
+.zing-artist {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.68);
+  margin-top: 3px;
+}
+
+/* Seekbar */
+.zing-seek-block {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.zing-time {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.72);
+  min-width: 34px;
+}
+
+.zing-seek-bar {
+  position: relative;
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+  transition: height 0.15s ease;
+}
+
+.zing-seek-bar:hover {
+  height: 7px;
+}
+
+.zing-seek-fill {
+  position: relative;
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+  pointer-events: none;
+}
+
+.zing-seek-knob {
+  position: absolute;
+  right: -6px;
+  top: 50%;
+  transform: translateY(-50%) scale(0);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 10px #ffffff;
+  transition: transform 0.15s ease;
+}
+
+.zing-seek-bar:hover .zing-seek-knob {
+  transform: translateY(-50%) scale(1);
+}
+
+/* Controls */
+.zing-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.zing-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.zing-btn svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+
+.zing-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.zing-btn-sm {
+  width: 34px;
+  height: 34px;
+  color: rgba(255, 255, 255, 0.56);
+}
+
+.zing-btn-sm svg {
+  width: 18px;
+  height: 18px;
+}
+
+.zing-btn-sm.active {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.25);
+}
+
+.zing-btn-play {
+  width: 54px;
+  height: 54px;
+  background: #ffffff;
+  color: #0b0a10;
+  box-shadow: 0 0 22px rgba(255, 255, 255, 0.45);
+}
+
+.zing-btn-play:hover {
+  background: #ffffff;
+  color: #0b0a10;
+  transform: scale(1.08);
+  box-shadow: 0 0 30px rgba(255, 255, 255, 0.72);
+}
+
+.zing-btn-play svg {
+  width: 26px;
+  height: 26px;
+}
+
+.zing-vol-row {
+  width: 100%;
+  max-width: 240px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.zing-btn-vol {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+}
+
+.zing-btn-vol svg {
+  width: 18px;
+  height: 18px;
+}
+
+.zing-vol-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  outline: none;
+  cursor: pointer;
+}
+
+.zing-vol-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+}
+
+.zing-vol-pct {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.76);
+  min-width: 34px;
+  text-align: right;
+}
+
+/* Cột phải: Lyrics kiểu Zing MP3 (câu trước & sau mờ, câu đang hát to sáng) */
+.zing-right {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.zing-pane {
+  display: none;
+  flex: 1;
+  min-height: 0;
+}
+
+.zing-pane.active {
+  display: flex;
+  flex-direction: column;
+}
+
+.zing-lyrics-scroll,
+.zing-queue-scroll {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.zing-lyrics-scroll::-webkit-scrollbar,
+.zing-queue-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.zing-lyrics-scroll {
+  padding: 46px 12px;
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 15%, #000 85%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 15%, #000 85%, transparent 100%);
+}
+
+.zing-lyric-line {
+  padding: 11px 16px;
+  border-radius: 12px;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.42;
+  color: rgba(255, 255, 255, 0.28);
+  cursor: pointer;
+  transform-origin: left center;
+  transition: color 0.25s ease, transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), text-shadow 0.25s ease, background 0.2s ease;
+}
+
+.zing-lyric-line:hover {
+  color: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.zing-lyric-line.past {
+  color: rgba(255, 255, 255, 0.36);
+}
+
+.zing-lyric-line.near {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.zing-lyric-line.active {
+  color: #ffffff;
+  transform: scale(1.07);
+  text-shadow: 0 0 22px rgba(255, 255, 255, 0.72), 0 2px 12px rgba(0, 0, 0, 0.75);
+}
+
+.zing-lyric-empty {
+  padding: 50px 16px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 15px;
+  font-style: italic;
+}
+
+.zing-queue-scroll {
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.zing-queue-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.zing-queue-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.zing-queue-item.active {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.zing-queue-idx {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.45);
+  width: 24px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.zing-queue-item.active .zing-queue-idx {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.zing-queue-cover {
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #1a1924;
+}
+
+.zing-queue-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zing-queue-item.active .zing-queue-name {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+/* Ẩn mini popup & bubble khi đã cuộn xuống Zing MP3 UI */
+body.zing-open .music-popup-card,
+body.zing-open .music-lyrics-bubble {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* ── MŨI TÊN NHẮC CUỘN XUỐNG + CHỮ "SCROLL DOWN" Ở ĐÁY TRANG ── */
+.scroll-hint-arrow {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%) translateY(calc(var(--scroll-p, 0) * 28px));
+  z-index: 998;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 10px;
+  cursor: pointer;
+  opacity: calc(1 - var(--scroll-p, 0) * 3.5);
+  transition: color 0.2s ease, opacity 0.35s ease;
+  pointer-events: auto;
+}
+
+.scroll-hint-text {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 2.2px;
+  text-transform: lowercase;
+  color: rgba(255, 255, 255, 0.6);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+  white-space: nowrap;
+  animation: scrollHintTextCycle 4.6s ease-in-out infinite;
+}
+
+.scroll-hint-arrow svg {
+  width: 26px;
+  height: 26px;
+  fill: currentColor;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.75));
+  animation: scrollHintBob 1.9s ease-in-out infinite;
+}
+
+.scroll-hint-arrow:hover {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+@keyframes scrollHintBob {
+  0%, 100% {
+    transform: translateY(-4px);
+    opacity: 0.32;
+  }
+  50% {
+    transform: translateY(5px);
+    opacity: 0.85;
+  }
+}
+
+@keyframes scrollHintTextCycle {
+  0%, 28% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  45%, 72% {
+    opacity: 0.62;
+    transform: translateY(0);
+  }
+  88%, 100% {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+}
+
+body.sb-open .scroll-hint-arrow,
+body.panel-open .scroll-hint-arrow,
+body.zing-open .scroll-hint-arrow,
+.scroll-hint-arrow.dismissed {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+
+@media (max-width: 840px) {
+  .zing-stage {
+    padding: 12px;
+  }
+
+  .zing-shell {
+    width: 96vw;
+    height: 92vh;
+    padding: 14px 14px 16px;
+    gap: 10px;
+    border-radius: 22px;
+  }
+
+  .zing-topbar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .zing-now-pill {
+    max-width: 100%;
+    font-size: 10px;
+    padding: 5px 10px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .zing-now-pill strong {
+    max-width: 130px;
+    display: inline-block;
+    vertical-align: bottom;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .zing-top-actions {
+    margin-left: auto;
+  }
+
+  .zing-pill-btn {
+    padding: 5px 12px;
+    font-size: 11px;
+  }
+
+  .zing-main {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    gap: 12px;
+  }
+
+  .zing-left {
+    gap: 8px;
+  }
+
+  .zing-disc-stage {
+    width: 106px;
+  }
+
+  .zing-disc {
+    padding: 5px;
+  }
+
+  .zing-disc-center {
+    width: 18px;
+    height: 18px;
+    border-width: 2px;
+  }
+
+  .zing-title {
+    font-size: 15.5px;
+  }
+
+  .zing-artist {
+    font-size: 12px;
+    margin-top: 2px;
+  }
+
+  .zing-controls {
+    gap: 10px;
+  }
+
+  .zing-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .zing-btn-play {
+    width: 46px;
+    height: 46px;
+  }
+
+  .zing-btn-play svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .zing-vol-row {
+    max-width: 210px;
+  }
+
+  .zing-lyric-line {
+    font-size: 15.5px;
+    text-align: center;
+    transform-origin: center center;
+    padding: 7px 10px;
+  }
+
+  .zing-lyrics-scroll {
+    padding: 20px 4px;
+  }
+}
+
+@media (max-width: 480px) {
+  .scroll-hint-arrow {
+    bottom: 12px;
+  }
+
+  .zing-shell {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+    border: none;
+    padding: 14px 14px 18px;
+  }
+
+  .zing-topbar {
+    justify-content: space-between;
+  }
+
+  .zing-now-pill {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .zing-disc-stage {
+    width: 96px;
+  }
+
+  .zing-lyric-line {
+    font-size: 15px;
+  }
 }

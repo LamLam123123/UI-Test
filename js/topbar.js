@@ -246,6 +246,178 @@ document.addEventListener('DOMContentLoaded', () => {
   if (isNaN(musicVol) || musicVol < 0 || musicVol > 100) musicVol = 80;
   let lastNonZeroVol = musicVol > 0 ? musicVol : 80;
 
+  const zingStage = document.getElementById('zing-stage');
+  const zingBgImg = document.getElementById('zing-bg-img');
+  const zingDisc = document.getElementById('zing-disc');
+  const zingDiscGlow = document.getElementById('zing-disc-glow');
+  const zingCover = document.getElementById('zing-cover');
+  const zingTitle = document.getElementById('zing-title');
+  const zingArtist = document.getElementById('zing-artist');
+  const zingAlbum = document.getElementById('zing-album');
+  const zingSeekBar = document.getElementById('zing-seek-bar');
+  const zingSeekFill = document.getElementById('zing-seek-fill');
+  const zingCurTime = document.getElementById('zing-cur-time');
+  const zingDurTime = document.getElementById('zing-dur-time');
+  const zingPlayBtn = document.getElementById('zing-play');
+  const zingPlayIcon = document.getElementById('zing-play-icon');
+  const zingPrevBtn = document.getElementById('zing-prev');
+  const zingNextBtn = document.getElementById('zing-next');
+  const zingShuffleBtn = document.getElementById('zing-shuffle');
+  const zingRepeatBtn = document.getElementById('zing-repeat');
+  const zingRepeatIcon = document.getElementById('zing-repeat-icon');
+  const zingVolBtn = document.getElementById('zing-vol-btn');
+  const zingVolIcon = document.getElementById('zing-vol-icon');
+  const zingVolSlider = document.getElementById('zing-vol-slider');
+  const zingVolPct = document.getElementById('zing-vol-pct');
+  const zingLyricsList = document.getElementById('zing-lyrics-list');
+  const zingQueueList = document.getElementById('zing-queue-list');
+  const zingQueueCount = document.getElementById('zing-queue-count');
+
+  let isShuffle = false;
+  let repeatMode = 'all'; // 'all' | 'one' | 'off'
+  let zingManualScrollUntil = 0;
+
+  // Scroll-driven Zing MP3 UI (ẩn thanh cuộn, cuộn xuống to dần thành UI hoàn chỉnh)
+  const scrollHintArrow = document.getElementById('scroll-hint-arrow');
+  let hasScrolledDownOnce = false;
+
+  function updateZingScroll() {
+    if (!zingStage) return;
+    const vh = Math.max(1, window.innerHeight || 1);
+    const p = Math.max(0, Math.min(1, window.scrollY / (vh * 0.85)));
+    document.documentElement.style.setProperty('--scroll-p', p.toFixed(4));
+    zingStage.style.setProperty('--zing-p', p.toFixed(4));
+    zingStage.classList.toggle('interactive', p > 0.18);
+    document.body.classList.toggle('zing-open', p > 0.12);
+
+    if (!hasScrolledDownOnce && p > 0.25) {
+      hasScrolledDownOnce = true;
+      scrollHintArrow?.classList.add('dismissed');
+    }
+  }
+  window.addEventListener('scroll', updateZingScroll, { passive: true });
+  window.addEventListener('resize', updateZingScroll, { passive: true });
+  updateZingScroll();
+
+  scrollHintArrow?.addEventListener('click', () => {
+    window.scrollTo({ top: window.innerHeight, behavior: 'smooth' });
+  });
+
+  // Tabs (Lời bài hát / Danh sách phát)
+  document.querySelectorAll('.zing-pill-btn[data-zing-tab]').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const target = tab.dataset.zingTab;
+      document.querySelectorAll('.zing-pill-btn[data-zing-tab]').forEach(t => t.classList.toggle('active', t === tab));
+      document.getElementById('zing-pane-lyrics')?.classList.toggle('active', target === 'lyrics');
+      document.getElementById('zing-pane-queue')?.classList.toggle('active', target === 'queue');
+    });
+  });
+
+  // Tạm dừng auto-scroll lời khi người dùng tự cuộn trong khung lời
+  zingLyricsList?.addEventListener('wheel', () => {
+    zingManualScrollUntil = Date.now() + 2500;
+  }, { passive: true });
+  zingLyricsList?.addEventListener('touchmove', () => {
+    zingManualScrollUntil = Date.now() + 2500;
+  }, { passive: true });
+
+  function renderZingLyrics() {
+    if (!zingLyricsList) return;
+    if (!lyrics || lyrics.length === 0) {
+      zingLyricsList.innerHTML = '<div class="zing-lyric-empty">Chưa có lời bài hát đồng bộ (.lrc) cho bài này</div>';
+      return;
+    }
+    zingLyricsList.innerHTML = '';
+    lyrics.forEach((line, idx) => {
+      const div = document.createElement('div');
+      div.className = 'zing-lyric-line';
+      div.dataset.idx = String(idx);
+      div.textContent = line.text;
+      div.addEventListener('click', () => {
+        if (pAudio) {
+          pAudio.currentTime = line.time;
+          zingManualScrollUntil = 0;
+          if (pAudio.paused) playTrack();
+        }
+      });
+      zingLyricsList.appendChild(div);
+    });
+    updateZingLyricsActive(currentLyricIdx, true);
+  }
+
+  function updateZingLyricsActive(activeIdx, forceCenter = false) {
+    if (!zingLyricsList || !lyrics || lyrics.length === 0) return;
+    const nodes = zingLyricsList.querySelectorAll('.zing-lyric-line');
+    nodes.forEach((el, i) => {
+      el.classList.toggle('active', i === activeIdx);
+      el.classList.toggle('past', activeIdx >= 0 && i < activeIdx);
+      el.classList.toggle('near', activeIdx >= 0 && (i === activeIdx - 1 || i === activeIdx + 1));
+    });
+    if (activeIdx >= 0 && nodes[activeIdx] && (forceCenter || Date.now() > zingManualScrollUntil)) {
+      const activeEl = nodes[activeIdx];
+      const targetTop = activeEl.offsetTop - (zingLyricsList.clientHeight / 2) + (activeEl.clientHeight / 2);
+      zingLyricsList.scrollTo({ top: Math.max(0, targetTop), behavior: forceCenter ? 'auto' : 'smooth' });
+    }
+  }
+
+  function playNextTrack(fromEnded = false) {
+    const list = getPlaylist();
+    if (!list || list.length === 0) return;
+    if (fromEnded && repeatMode === 'one') {
+      if (pAudio) { pAudio.currentTime = 0; playTrack(); }
+      return;
+    }
+    if (isShuffle && list.length > 1) {
+      let nextIdx = currentTrackIdx;
+      while (nextIdx === currentTrackIdx) {
+        nextIdx = Math.floor(Math.random() * list.length);
+      }
+      loadTrack(nextIdx, true);
+      return;
+    }
+    if (fromEnded && repeatMode === 'off' && currentTrackIdx >= list.length - 1) {
+      pauseTrack();
+      return;
+    }
+    loadTrack(currentTrackIdx + 1, true);
+  }
+
+  function updateRepeatUI() {
+    if (!zingRepeatBtn || !zingRepeatIcon) return;
+    zingRepeatBtn.classList.toggle('active', repeatMode !== 'off');
+    if (repeatMode === 'one') {
+      zingRepeatBtn.title = 'Lặp lại: 1 bài';
+      zingRepeatIcon.innerHTML = '<path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4zm-4-2V9h-1l-2 1v1h1.5v4H13z"/>';
+    } else if (repeatMode === 'all') {
+      zingRepeatBtn.title = 'Lặp lại: Tất cả';
+      zingRepeatIcon.innerHTML = '<path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/>';
+    } else {
+      zingRepeatBtn.title = 'Lặp lại: Tắt';
+      zingRepeatIcon.innerHTML = '<path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/>';
+    }
+  }
+  updateRepeatUI();
+
+  zingShuffleBtn?.addEventListener('click', () => {
+    isShuffle = !isShuffle;
+    zingShuffleBtn.classList.toggle('active', isShuffle);
+  });
+  zingRepeatBtn?.addEventListener('click', () => {
+    repeatMode = repeatMode === 'all' ? 'one' : (repeatMode === 'one' ? 'off' : 'all');
+    updateRepeatUI();
+  });
+  zingPlayBtn?.addEventListener('click', togglePlay);
+  zingPrevBtn?.addEventListener('click', () => loadTrack(currentTrackIdx - 1, true));
+  zingNextBtn?.addEventListener('click', () => playNextTrack(false));
+  zingVolBtn?.addEventListener('click', () => applyMusicVolume(musicVol > 0 ? 0 : lastNonZeroVol));
+  zingVolSlider?.addEventListener('input', (e) => applyMusicVolume(e.target.value));
+  zingSeekBar?.addEventListener('click', (e) => {
+    if (!pAudio || !pAudio.duration) return;
+    const rect = zingSeekBar.getBoundingClientRect();
+    const pos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    pAudio.currentTime = pos * pAudio.duration;
+  });
+
   function applyMusicVolume(val) {
     musicVol = Math.max(0, Math.min(100, Math.round(Number(val) || 0)));
     if (musicVol > 0) lastNonZeroVol = musicVol;
@@ -256,16 +428,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (pAudioFallback) pAudioFallback.volume = vNorm;
     if (mpVolSlider) mpVolSlider.value = String(musicVol);
     if (mpVolPct) mpVolPct.textContent = musicVol + '%';
+    if (zingVolSlider) zingVolSlider.value = String(musicVol);
+    if (zingVolPct) zingVolPct.textContent = musicVol + '%';
 
-    if (mpVolIcon) {
-      if (musicVol === 0) {
-        mpVolIcon.innerHTML = '<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>';
-      } else if (musicVol < 50) {
-        mpVolIcon.innerHTML = '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>';
-      } else {
-        mpVolIcon.innerHTML = '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>';
-      }
+    let volSvg = '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>';
+    if (musicVol === 0) {
+      volSvg = '<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>';
+    } else if (musicVol < 50) {
+      volSvg = '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>';
     }
+    if (mpVolIcon) mpVolIcon.innerHTML = volSvg;
+    if (zingVolIcon) zingVolIcon.innerHTML = volSvg;
   }
   applyMusicVolume(musicVol);
 
@@ -413,6 +586,23 @@ document.addEventListener('DOMContentLoaded', () => {
           mpCard.style.setProperty('--beat-scale', '1');
         }
       }
+      if (zingDisc) {
+        if (totalPunch > 0.06 && isPlaying) {
+          zingDisc.classList.add('beat-hit');
+          zingDisc.style.setProperty('--zing-beat-scale', (1 + totalPunch * 0.045).toFixed(4));
+          zingDisc.style.setProperty('--beat-glow', Math.round(18 + totalPunch * 34) + 'px');
+          zingDisc.style.setProperty('--beat-alpha', (0.25 + totalPunch * 0.58).toFixed(2));
+          zingDisc.style.setProperty('--beat-border', (0.3 + totalPunch * 0.55).toFixed(2));
+          if (zingDiscGlow) {
+            zingDiscGlow.style.setProperty('--zing-beat-scale', (1 + totalPunch * 0.14).toFixed(4));
+            zingDiscGlow.style.opacity = (0.35 + totalPunch * 0.55).toFixed(2);
+          }
+        } else {
+          zingDisc.classList.remove('beat-hit');
+          zingDisc.style.setProperty('--zing-beat-scale', '1');
+          if (zingDiscGlow) zingDiscGlow.style.opacity = '0.35';
+        }
+      }
       requestAnimationFrame(tickBeat);
     }
     requestAnimationFrame(tickBeat);
@@ -465,11 +655,13 @@ document.addEventListener('DOMContentLoaded', () => {
       const list = getPlaylist();
       const trk = list[currentTrackIdx];
       if (mlActive) mlActive.textContent = trk ? (trk.name || '♪') : '♪';
+      renderZingLyrics();
       return;
     }
     try {
       if (lyricsCache[lrcFile]) {
         parseLyrics(lyricsCache[lrcFile]);
+        renderZingLyrics();
         return;
       }
       let fetchUrl = lrcFile;
@@ -481,11 +673,13 @@ document.addEventListener('DOMContentLoaded', () => {
       const data = await response.text();
       lyricsCache[lrcFile] = data;
       parseLyrics(data);
+      renderZingLyrics();
     } catch (err) {
       lyrics = [];
       const list = getPlaylist();
       const trk = list[currentTrackIdx];
       if (mlActive) mlActive.textContent = trk ? (trk.name || '♪') : '♪';
+      renderZingLyrics();
     }
   }
 
@@ -530,6 +724,7 @@ document.addEventListener('DOMContentLoaded', () => {
         void mlActive.offsetWidth;
         mlActive.classList.add('pulse');
       }
+      updateZingLyricsActive(activeIdx, false);
     }
   }
 
@@ -559,21 +754,31 @@ document.addEventListener('DOMContentLoaded', () => {
         pAudioMain.src = track.src;
       }
     }
-    if (mpCover) {
-      mpCover.src = track.cover || '_backup_media/s4.jpg';
-    }
+    const coverSrc = track.cover || '_backup_media/s4.jpg';
+    if (mpCover) mpCover.src = coverSrc;
+    if (zingCover) zingCover.src = coverSrc;
+    if (zingBgImg) zingBgImg.src = coverSrc;
     if (mpTitle) {
       mpTitle.textContent = track.name || 'Bài hát';
       mpTitle.title = track.name || '';
     }
-    if (mpArtist) {
-      mpArtist.textContent = 'Duong Lam';
+    if (zingTitle) {
+      zingTitle.textContent = track.name || 'Bài hát';
+      zingTitle.title = track.name || '';
+    }
+    if (mpArtist) mpArtist.textContent = 'Duong Lam';
+    if (zingArtist) zingArtist.textContent = 'Duong Lam';
+
+    const curAlbInfo = window.LazerApp?.getCurrentAlbum ? window.LazerApp.getCurrentAlbum() : null;
+    if (zingAlbum && curAlbInfo) {
+      zingAlbum.textContent = curAlbInfo.name || 'Album';
     }
 
     // Cập nhật Lyric cho bài hát mới
     lyrics = [];
     currentLyricIdx = -1;
     if (mlActive) mlActive.textContent = track.name || '♪';
+    renderZingLyrics();
     const lrcUrl = track.lrc || (track.src ? track.src.replace(/\.mp3$/i, '.lrc') : '');
     if (lrcUrl) {
       loadLyrics(lrcUrl);
@@ -591,7 +796,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // Highlight active in playlist
+    // Highlight active in playlist & Zing queue
     document.querySelectorAll('.mp-item').forEach((el, i) => {
       if (i === currentTrackIdx) {
         el.classList.add('active');
@@ -599,6 +804,9 @@ document.addEventListener('DOMContentLoaded', () => {
       } else {
         el.classList.remove('active');
       }
+    });
+    document.querySelectorAll('.zing-queue-item').forEach((el, i) => {
+      el.classList.toggle('active', i === currentTrackIdx);
     });
 
     if (autoPlay) {
@@ -611,6 +819,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const pauseSvg = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
     const svgContent = isPlaying ? pauseSvg : playSvg;
     if (mpPlayIcon) mpPlayIcon.innerHTML = svgContent;
+    if (zingPlayIcon) zingPlayIcon.innerHTML = svgContent;
+    if (zingStage) zingStage.classList.toggle('playing', !!isPlaying);
     const miniIcon = document.getElementById('mp-mini-play-icon');
     if (miniIcon) miniIcon.innerHTML = svgContent;
   }
@@ -752,28 +962,35 @@ document.addEventListener('DOMContentLoaded', () => {
     loadTrack(currentTrackIdx - 1, true);
   });
   mpNextBtn?.addEventListener('click', () => {
-    loadTrack(currentTrackIdx + 1, true);
+    playNextTrack(false);
   });
   function bindAudioEvents(el) {
     if (!el) return;
     el.addEventListener('ended', () => {
-      if (pAudio === el) loadTrack(currentTrackIdx + 1, true);
+      if (pAudio === el) playNextTrack(true);
     });
     el.addEventListener('timeupdate', () => {
       if (pAudio !== el || isSeeking) return;
       const cur = el.currentTime || 0;
       const dur = el.duration || 0;
-      if (mpCurTime) mpCurTime.textContent = fmtTime(cur);
-      if (mpDurTime) mpDurTime.textContent = dur ? fmtTime(dur) : '0:00';
-      if (mpSeekFill && dur > 0) {
-        const pct = (cur / dur) * 100;
-        mpSeekFill.style.width = pct + '%';
+      const curText = fmtTime(cur);
+      const durText = dur ? fmtTime(dur) : '0:00';
+      if (mpCurTime) mpCurTime.textContent = curText;
+      if (mpDurTime) mpDurTime.textContent = durText;
+      if (zingCurTime) zingCurTime.textContent = curText;
+      if (zingDurTime) zingDurTime.textContent = durText;
+      if (dur > 0) {
+        const pct = ((cur / dur) * 100) + '%';
+        if (mpSeekFill) mpSeekFill.style.width = pct;
+        if (zingSeekFill) zingSeekFill.style.width = pct;
       }
       syncLyrics();
     });
     el.addEventListener('loadedmetadata', () => {
-      if (pAudio === el && mpDurTime && el.duration) {
-        mpDurTime.textContent = fmtTime(el.duration);
+      if (pAudio === el && el.duration) {
+        const dText = fmtTime(el.duration);
+        if (mpDurTime) mpDurTime.textContent = dText;
+        if (zingDurTime) zingDurTime.textContent = dText;
       }
     });
   }
@@ -900,11 +1117,16 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!mpPlaylistList) return;
     mpPlaylistList.innerHTML = '';
     if (mpSongCount) mpSongCount.textContent = list.length;
+    if (zingQueueCount) zingQueueCount.textContent = list.length;
+    if (zingQueueList) zingQueueList.innerHTML = '';
 
     // Cập nhật tiêu đề drawer kèm tên album đang phát
     const curAlb = window.LazerApp?.getCurrentAlbum ? window.LazerApp.getCurrentAlbum() : null;
     if (mpDrawerAlbumName && curAlb) {
       mpDrawerAlbumName.textContent = curAlb.name || 'Album';
+    }
+    if (zingAlbum && curAlb) {
+      zingAlbum.textContent = curAlb.name || 'Album';
     }
 
     list.forEach((track, i) => {
@@ -918,6 +1140,20 @@ document.addEventListener('DOMContentLoaded', () => {
         loadTrack(i, true);
       });
       mpPlaylistList.appendChild(item);
+
+      if (zingQueueList) {
+        const qItem = document.createElement('div');
+        qItem.className = 'zing-queue-item' + (i === currentTrackIdx ? ' active' : '');
+        qItem.innerHTML = `
+          <span class="zing-queue-idx">${i + 1}</span>
+          <img class="zing-queue-cover" src="${track.cover || '_backup_media/s4.jpg'}" alt="art" onerror="this.src='_backup_media/s4.jpg'">
+          <span class="zing-queue-name">${track.name || 'Bài hát'}</span>
+        `;
+        qItem.addEventListener('click', () => {
+          loadTrack(i, true);
+        });
+        zingQueueList.appendChild(qItem);
+      }
     });
   };
 
