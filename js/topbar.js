@@ -5,41 +5,6 @@
 document.addEventListener('DOMContentLoaded', () => {
   if (window.LazerApp) window.LazerApp.init();
 
-  /* ── 1. Splash Screen ("Powered by DuongLam" + "press me") ── */
-  const splashScreen = document.getElementById('splash-screen');
-  let splashDismissed = false;
-
-  function dismissSplashAndUnlockAudio() {
-    if (splashDismissed) return;
-    splashDismissed = true;
-
-    if (splashScreen) {
-      splashScreen.classList.add('leaving');
-      setTimeout(() => {
-        splashScreen.style.display = 'none';
-      }, 580);
-    }
-
-    // Kích hoạt âm thanh ngay khi user tương tác với Splash Screen
-    if (window.LazerApp && window.LazerApp.state && window.LazerApp.state.audioEnabled) {
-      const bgVid = document.getElementById('bg-custom-video');
-      if (bgVid && bgVid.src) {
-        bgVid.muted = false;
-        bgVid.play().catch(() => { });
-      }
-    } else if (typeof playTrack === 'function') {
-      playTrack();
-    }
-  }
-
-  splashScreen?.addEventListener('click', dismissSplashAndUnlockAudio);
-  splashScreen?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      dismissSplashAndUnlockAudio();
-    }
-  });
-
   /* ── Clock & Uptime ─────────────────────────────────────── */
   const ckTime = document.getElementById('ck-time');
   const ckUp = document.getElementById('ck-up');
@@ -200,19 +165,11 @@ document.addEventListener('DOMContentLoaded', () => {
     return `${m}:${s < 10 ? '0' : ''}${s}`;
   }
 
-  /* ── LRC Lyrics Engine (3-Line Synced Display) ── */
-  const mlPrev = document.getElementById('ml-prev');
+  /* ── LRC Lyrics Engine ── */
   const mlActive = document.getElementById('ml-active');
-  const mlNext = document.getElementById('ml-next');
   const lyricsCache = {};
   let lyrics = [];
   let currentLyricIdx = -1;
-
-  function setLyricLines(prevText, activeText, nextText) {
-    if (mlPrev) mlPrev.textContent = prevText || '';
-    if (mlActive) mlActive.textContent = activeText || '';
-    if (mlNext) mlNext.textContent = nextText || '';
-  }
 
   function parseLyrics(text) {
     lyrics = [];
@@ -243,15 +200,12 @@ document.addEventListener('DOMContentLoaded', () => {
       currentLyricIdx = -1;
       const list = getPlaylist();
       const trk = list[currentTrackIdx];
-      setLyricLines('', trk ? (trk.name || '♪') : '♪', '');
+      if (mlActive) mlActive.textContent = trk ? (trk.name || '♪') : '♪';
       return;
     }
     try {
       if (lyricsCache[lrcFile]) {
         parseLyrics(lyricsCache[lrcFile]);
-        if (lyrics.length > 0) {
-          setLyricLines('', lyrics[0].text, lyrics[1] ? lyrics[1].text : '');
-        }
         return;
       }
       let fetchUrl = lrcFile;
@@ -263,14 +217,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const data = await response.text();
       lyricsCache[lrcFile] = data;
       parseLyrics(data);
-      if (lyrics.length > 0) {
-        setLyricLines('', lyrics[0].text, lyrics[1] ? lyrics[1].text : '');
-      }
     } catch (err) {
       lyrics = [];
       const list = getPlaylist();
       const trk = list[currentTrackIdx];
-      setLyricLines('', trk ? (trk.name || '♪') : '♪', '');
+      if (mlActive) mlActive.textContent = trk ? (trk.name || '♪') : '♪';
     }
   }
 
@@ -309,11 +260,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (activeIdx !== -1 && activeIdx !== currentLyricIdx) {
       currentLyricIdx = activeIdx;
-      const prevTxt = activeIdx > 0 ? lyrics[activeIdx - 1].text : '';
-      const activeTxt = lyrics[activeIdx].text;
-      const nextTxt = activeIdx + 1 < lyrics.length ? lyrics[activeIdx + 1].text : '';
-      setLyricLines(prevTxt, activeTxt, nextTxt);
       if (mlActive) {
+        mlActive.textContent = lyrics[activeIdx].text;
         mlActive.classList.remove('pulse');
         void mlActive.offsetWidth;
         mlActive.classList.add('pulse');
@@ -354,7 +302,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Cập nhật Lyric cho bài hát mới
     lyrics = [];
     currentLyricIdx = -1;
-    setLyricLines('', track.name || '♪', '');
+    if (mlActive) mlActive.textContent = track.name || '♪';
     const lrcUrl = track.lrc || (track.src ? track.src.replace(/\.mp3$/i, '.lrc') : '');
     if (lrcUrl) {
       loadLyrics(lrcUrl);
@@ -398,7 +346,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function playTrack() {
     if (!pAudio) return;
-    if (!splashDismissed) return; // Chờ user bấm màn hình chào trước khi phát nhạc
     // Music player hoạt động độc lập, khi phát sẽ tắt tiếng video nền để tránh lộn nhạc
     pAudio.muted = false;
     pAudio.volume = 0.8;
@@ -730,7 +677,6 @@ document.addEventListener('DOMContentLoaded', () => {
       panelInfo.classList.remove('open');
     }
     sideBackdrop?.classList.remove('open');
-    document.body.classList.remove('panel-open');
   }
 
   sideBackdrop?.addEventListener('click', closeAllRightPanels);
@@ -801,7 +747,6 @@ document.addEventListener('DOMContentLoaded', () => {
     closeAllRightPanels();
     close(); // đóng left sidebar
     sideBackdrop?.classList.add('open');
-    document.body.classList.add('panel-open');
     panelNewsfeed?.classList.add('open');
 
     updateAdminPanelsUI();
@@ -1136,7 +1081,6 @@ document.addEventListener('DOMContentLoaded', () => {
   function openGalleryPanel() {
     closeAllRightPanels();
     sideBackdrop?.classList.add('open');
-    document.body.classList.add('panel-open');
     panelGallery?.classList.add('open');
 
     updateAdminPanelsUI();
@@ -1399,7 +1343,6 @@ document.addEventListener('DOMContentLoaded', () => {
     closeAllRightPanels();
     close(); // đóng left sidebar
     sideBackdrop?.classList.add('open');
-    document.body.classList.add('panel-open');
     panelInfo?.classList.add('open');
 
     updateAdminPanelsUI();
@@ -2321,370 +2264,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Khởi chạy bộ lắng nghe IP Analytics
   initVisitorAnalytics();
-
-  /* ── 6. Profile Typewriter Bio ───────────────────────────── */
-  (function initProfileTypewriter() {
-    const el = document.getElementById('fp-typewriter');
-    if (!el) return;
-    const phrases = [
-      'osu! lazer enjoyer ✦',
-      'listening & chilling ♪',
-      'welcome to DuongLam ♡',
-      'coding & gaming ⌨'
-    ];
-    let pIdx = 0;
-    let cIdx = 0;
-    let deleting = false;
-
-    function step() {
-      const cur = phrases[pIdx];
-      if (!deleting) {
-        cIdx++;
-        el.textContent = cur.slice(0, cIdx);
-        if (cIdx >= cur.length) {
-          deleting = true;
-          setTimeout(step, 2000);
-          return;
-        }
-        setTimeout(step, 65 + Math.random() * 40);
-      } else {
-        cIdx--;
-        el.textContent = cur.slice(0, cIdx);
-        if (cIdx <= 0) {
-          deleting = false;
-          pIdx = (pIdx + 1) % phrases.length;
-          setTimeout(step, 350);
-          return;
-        }
-        setTimeout(step, 35);
-      }
-    }
-    step();
-  })();
-
-  /* ── 4. Audio Visualizer Canvas (Bottom Spectrum) ────────── */
-  (function initAudioVisualizer() {
-    const canvas = document.getElementById('audio-visualizer');
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const barCount = 56;
-    const heights = new Array(barCount).fill(2);
-
-    function resize() {
-      canvas.width = window.innerWidth;
-      canvas.height = 82;
-    }
-    resize();
-    window.addEventListener('resize', resize);
-
-    function draw() {
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
-
-      const isPlaying = pAudio && !pAudio.paused && !pAudio.ended;
-      const t = (pAudio && pAudio.currentTime) ? pAudio.currentTime : performance.now() / 1000;
-      const vol = pAudio ? (pAudio.volume || 0.8) : 0.8;
-
-      const gap = 4;
-      const totalBarW = w / barCount;
-      const barW = Math.max(2, totalBarW - gap);
-
-      for (let i = 0; i < barCount; i++) {
-        // Đối xứng nhẹ qua tâm + sóng đa tần để tạo chuyển động nhịp nhàng
-        const centerDist = Math.abs(i - barCount / 2) / (barCount / 2);
-        let target = 2;
-        if (isPlaying) {
-          const wave1 = Math.sin(t * 5.2 + i * 0.42);
-          const wave2 = Math.cos(t * 8.7 - i * 0.28);
-          const wave3 = Math.sin(t * 13.1 + i * 0.85);
-          const energy = ((wave1 + wave2 * 0.8 + wave3 * 0.5) + 2.3) / 4.6;
-          const envelope = 1 - centerDist * 0.35;
-          target = 4 + energy * 48 * envelope * vol;
-        }
-        heights[i] += (target - heights[i]) * (isPlaying ? 0.22 : 0.12);
-
-        const bh = heights[i];
-        const x = i * totalBarW + gap / 2;
-        const y = h - bh;
-
-        const grad = ctx.createLinearGradient(x, y, x, h);
-        grad.addColorStop(0, 'rgba(255, 102, 170, 0.72)');
-        grad.addColorStop(0.55, 'rgba(255, 255, 255, 0.55)');
-        grad.addColorStop(1, 'rgba(92, 225, 230, 0.15)');
-
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        if (ctx.roundRect) {
-          ctx.roundRect(x, y, barW, bh, [3, 3, 0, 0]);
-        } else {
-          ctx.rect(x, y, barW, bh);
-        }
-        ctx.fill();
-      }
-      requestAnimationFrame(draw);
-    }
-    requestAnimationFrame(draw);
-  })();
-
-  /* ── 2. Discord Live Presence Controller (Lanyard) ───────── */
-  (function initDiscordPresence() {
-    const DISCORD_ID = '841525494146793523';
-    const dcAvatar = document.getElementById('dc-avatar');
-    const dcDeco = document.getElementById('dc-avatar-deco');
-    const dcDot = document.getElementById('dc-status-dot');
-    const dcName = document.getElementById('dc-display-name');
-    const dcPill = document.getElementById('dc-status-pill');
-    const dcCustom = document.getElementById('dc-custom-status');
-    const dcActBox = document.getElementById('dc-activity-box');
-    const dcActLabel = document.getElementById('dc-act-label');
-    const dcLargeImg = document.getElementById('dc-act-large-img');
-    const dcSmallImg = document.getElementById('dc-act-small-img');
-    const dcActName = document.getElementById('dc-act-name');
-    const dcActDetails = document.getElementById('dc-act-details');
-    const dcActState = document.getElementById('dc-act-state');
-    const dcActTime = document.getElementById('dc-act-time');
-
-    if (!dcName) return;
-
-    let activeStartTs = null;
-    let activeIsSpotify = false;
-    let activeEndTs = null;
-    let timerInterval = null;
-
-    const statusTextMap = {
-      online: 'Online',
-      idle: 'Treo máy',
-      dnd: 'Bận',
-      offline: 'Offline'
-    };
-
-    const actTypeLabelMap = {
-      0: 'Đang chơi',
-      1: 'Đang stream',
-      2: 'Đang nghe',
-      3: 'Đang xem',
-      5: 'Đang thi đấu'
-    };
-
-    function formatElapsed(startMs) {
-      const diff = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
-      const h = Math.floor(diff / 3600);
-      const m = Math.floor((diff % 3600) / 60);
-      const s = diff % 60;
-      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-    }
-
-    function updateActivityTimer() {
-      if (!dcActTime || !activeStartTs) return;
-      if (activeIsSpotify && activeEndTs) {
-        const cur = formatElapsed(activeStartTs);
-        const totSec = Math.max(0, Math.floor((activeEndTs - activeStartTs) / 1000));
-        const tm = Math.floor(totSec / 60);
-        const ts = totSec % 60;
-        dcActTime.textContent = `🎵 ${cur} / ${String(tm).padStart(2, '0')}:${String(ts).padStart(2, '0')}`;
-      } else {
-        dcActTime.textContent = `🎮 ${formatElapsed(activeStartTs)}`;
-      }
-    }
-
-    function resolveAssetUrl(asset, appId, spotifyAlbumArt) {
-      if (!asset) return spotifyAlbumArt || '';
-      if (asset.startsWith('mp:external/')) {
-        return 'https://media.discordapp.net/external/' + asset.slice('mp:external/'.length);
-      }
-      if (asset.startsWith('spotify:')) {
-        return 'https://i.scdn.co/image/' + asset.slice('spotify:'.length);
-      }
-      if (asset.startsWith('http://') || asset.startsWith('https://')) {
-        return asset;
-      }
-      if (appId) {
-        return `https://cdn.discordapp.com/app-assets/${appId}/${asset}.png`;
-      }
-      return spotifyAlbumArt || '';
-    }
-
-    function renderLanyardData(d) {
-      if (!d) return;
-      const u = d.discord_user || {};
-      const st = d.discord_status || 'offline';
-
-      // Avatar + Decoration
-      if (dcAvatar && u.id && u.avatar) {
-        const ext = u.avatar.startsWith('a_') ? 'gif' : 'png';
-        dcAvatar.src = `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.${ext}?size=128`;
-      }
-      if (dcDeco) {
-        if (u.avatar_decoration_data && u.avatar_decoration_data.asset) {
-          dcDeco.src = `https://cdn.discordapp.com/avatar-decoration-presets/${u.avatar_decoration_data.asset}.png`;
-          dcDeco.style.display = 'block';
-        } else {
-          dcDeco.style.display = 'none';
-        }
-      }
-
-      dcName.textContent = u.global_name || u.username || 'lam_duong';
-
-      if (dcDot) {
-        dcDot.className = 'dc-status-dot ' + st;
-      }
-      if (dcPill) {
-        dcPill.className = 'dc-status-pill ' + st;
-        dcPill.textContent = statusTextMap[st] || 'Offline';
-      }
-
-      const activities = Array.isArray(d.activities) ? d.activities : [];
-
-      // Custom Status (type 4)
-      const customAct = activities.find(a => a.type === 4);
-      if (dcCustom) {
-        if (customAct && (customAct.state || customAct.emoji)) {
-          const emojiPart = customAct.emoji && customAct.emoji.name && !customAct.emoji.id ? (customAct.emoji.name + ' ') : '';
-          dcCustom.textContent = emojiPart + (customAct.state || '');
-          dcCustom.style.display = 'block';
-        } else {
-          dcCustom.style.display = 'none';
-        }
-      }
-
-      // Main Activity (Playing game / CustomRP / Spotify)
-      const mainAct = activities.find(a => a.type !== 4);
-
-      if (timerInterval) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-      }
-      activeStartTs = null;
-      activeEndTs = null;
-      activeIsSpotify = false;
-
-      if (mainAct && dcActBox) {
-        dcActBox.style.display = 'flex';
-        const isSpotify = mainAct.id === 'spotify:1' || mainAct.type === 2;
-        activeIsSpotify = isSpotify;
-
-        if (dcActLabel) {
-          dcActLabel.textContent = actTypeLabelMap[mainAct.type] || 'Đang hoạt động';
-        }
-        if (dcActName) {
-          dcActName.textContent = mainAct.name || (isSpotify ? 'Spotify' : 'Hoạt động');
-        }
-        if (dcActDetails) {
-          dcActDetails.textContent = mainAct.details || '';
-          dcActDetails.style.display = mainAct.details ? 'block' : 'none';
-        }
-        if (dcActState) {
-          dcActState.textContent = mainAct.state || '';
-          dcActState.style.display = mainAct.state ? 'block' : 'none';
-        }
-
-        const assets = mainAct.assets || {};
-        const spotifyArt = d.spotify?.album_art_url || '';
-        const largeSrc = resolveAssetUrl(assets.large_image, mainAct.application_id, spotifyArt);
-        const smallSrc = resolveAssetUrl(assets.small_image, mainAct.application_id, '');
-
-        if (dcLargeImg) {
-          if (largeSrc) {
-            dcLargeImg.src = largeSrc;
-            dcLargeImg.style.display = 'block';
-          } else if (dcAvatar && dcAvatar.src) {
-            dcLargeImg.src = dcAvatar.src;
-            dcLargeImg.style.display = 'block';
-          } else {
-            dcLargeImg.style.display = 'none';
-          }
-        }
-        if (dcSmallImg) {
-          if (smallSrc) {
-            dcSmallImg.src = smallSrc;
-            dcSmallImg.style.display = 'block';
-          } else {
-            dcSmallImg.style.display = 'none';
-          }
-        }
-
-        if (mainAct.timestamps && typeof mainAct.timestamps.start === 'number') {
-          activeStartTs = mainAct.timestamps.start;
-          activeEndTs = mainAct.timestamps.end || null;
-          if (dcActTime) dcActTime.style.display = 'block';
-          updateActivityTimer();
-          timerInterval = setInterval(updateActivityTimer, 1000);
-        } else {
-          if (dcActTime) dcActTime.style.display = 'none';
-        }
-      } else if (dcActBox) {
-        // Không chơi game: vẫn hiện gọn trạng thái online/thiết bị nếu đang online
-        if (st !== 'offline') {
-          dcActBox.style.display = 'flex';
-          if (dcActLabel) dcActLabel.textContent = 'Trạng thái Discord';
-          if (dcLargeImg && dcAvatar) {
-            dcLargeImg.src = dcAvatar.src;
-            dcLargeImg.style.display = 'block';
-          }
-          if (dcSmallImg) dcSmallImg.style.display = 'none';
-          if (dcActName) dcActName.textContent = st === 'online' ? 'Đang Online' : (st === 'idle' ? 'Đang treo máy (Idle)' : 'Không làm phiền');
-          const platforms = [];
-          if (d.active_on_discord_desktop) platforms.push('PC');
-          if (d.active_on_discord_mobile) platforms.push('Điện thoại');
-          if (d.active_on_discord_web) platforms.push('Web');
-          if (dcActDetails) {
-            dcActDetails.textContent = platforms.length ? ('Thiết bị: ' + platforms.join(', ')) : 'Chưa mở game/hoạt động';
-            dcActDetails.style.display = 'block';
-          }
-          if (dcActState) dcActState.style.display = 'none';
-          if (dcActTime) dcActTime.style.display = 'none';
-        } else {
-          dcActBox.style.display = 'none';
-        }
-      }
-    }
-
-    // 1. Lấy dữ liệu ban đầu qua REST API
-    fetch(`https://api.lanyard.rest/v1/users/${DISCORD_ID}`)
-      .then(r => r.json())
-      .then(res => {
-        if (res && res.success && res.data) {
-          renderLanyardData(res.data);
-        } else {
-          if (dcPill) dcPill.textContent = 'Chờ Lanyard';
-          if (dcCustom) {
-            dcCustom.textContent = 'Join discord.gg/lanyard để bật Live';
-            dcCustom.style.display = 'block';
-          }
-        }
-      })
-      .catch(() => { });
-
-    // 2. Kết nối WebSocket realtime của Lanyard để tự cập nhật ngay khi đổi game/trạng thái
-    let ws = null;
-    let hb = null;
-    function connectWs() {
-      try {
-        ws = new WebSocket('wss://api.lanyard.rest/socket');
-        ws.onmessage = (evt) => {
-          const msg = JSON.parse(evt.data);
-          if (msg.op === 1 && msg.d && msg.d.heartbeat_interval) {
-            ws.send(JSON.stringify({ op: 2, d: { subscribe_to_id: DISCORD_ID } }));
-            clearInterval(hb);
-            hb = setInterval(() => {
-              if (ws && ws.readyState === 1) ws.send(JSON.stringify({ op: 3 }));
-            }, msg.d.heartbeat_interval);
-          } else if (msg.op === 0 && (msg.t === 'INIT_STATE' || msg.t === 'PRESENCE_UPDATE')) {
-            renderLanyardData(msg.d);
-          }
-        };
-        ws.onclose = () => {
-          clearInterval(hb);
-          setTimeout(connectWs, 5000);
-        };
-        ws.onerror = () => {
-          ws?.close();
-        };
-      } catch (_) { }
-    }
-    connectWs();
-  })();
 
   /* ── FPS counter ───────────────────────────────────────── */
   const fpsV = document.getElementById('fps-val');
