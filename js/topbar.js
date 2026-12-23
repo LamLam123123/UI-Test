@@ -242,9 +242,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const mpVolSlider = document.getElementById('mp-vol-slider');
   const mpVolPct = document.getElementById('mp-vol-pct');
 
-  let musicVol = Number(localStorage.getItem('lazer_music_volume'));
-  if (isNaN(musicVol) || musicVol < 0 || musicVol > 100) musicVol = 80;
-  let lastNonZeroVol = musicVol > 0 ? musicVol : 80;
+  let musicVol = 50;
+  let lastNonZeroVol = 50;
 
   const zingStage = document.getElementById('zing-stage');
   const zingBgImg = document.getElementById('zing-bg-img');
@@ -375,9 +374,26 @@ document.addEventListener('DOMContentLoaded', () => {
       loadTrack(nextIdx, true);
       return;
     }
-    if (fromEnded && repeatMode === 'off' && currentTrackIdx >= list.length - 1) {
-      pauseTrack();
-      return;
+    if (fromEnded && currentTrackIdx >= list.length - 1) {
+      const albums = (window.LazerApp && window.LazerApp.state && window.LazerApp.state.albums) || [];
+      if (albums.length > 1) {
+        const curAlbId = window.LazerApp.state.currentAlbumId;
+        const curAlbIdx = albums.findIndex(a => a.id === curAlbId);
+        if (curAlbIdx !== -1) {
+          if (curAlbIdx < albums.length - 1) {
+            window.LazerApp.selectAlbum(albums[curAlbIdx + 1].id, true);
+            return;
+          }
+          if (repeatMode === 'all') {
+            window.LazerApp.selectAlbum(albums[0].id, true);
+            return;
+          }
+        }
+      }
+      if (repeatMode === 'off') {
+        pauseTrack();
+        return;
+      }
     }
     loadTrack(currentTrackIdx + 1, true);
   }
@@ -2006,6 +2022,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const ovAlbumTabs = document.getElementById('ov-album-tabs');
   const btnAddAlbum = document.getElementById('btn-add-album');
   const btnDelAlbum = document.getElementById('btn-del-album');
+  const btnAlbumPrev = document.getElementById('btn-album-prev');
+  const btnAlbumNext = document.getElementById('btn-album-next');
   const inpCurAlbumName = document.getElementById('inp-cur-album-name');
 
   let editingAlbums = [];
@@ -2056,13 +2074,13 @@ document.addEventListener('DOMContentLoaded', () => {
     ovAlbumTabs.innerHTML = '';
     const curAlb = getCurrentEditingAlbum();
 
-    editingAlbums.forEach(alb => {
+    editingAlbums.forEach((alb, aIdx) => {
       const tab = document.createElement('button');
       tab.type = 'button';
       tab.className = 'ov-album-tab' + (alb.id === editingAlbumId ? ' active' : '');
       tab.dataset.id = alb.id;
       tab.innerHTML = `
-        <span>💿 ${alb.name || 'Album'}</span>
+        <span>${aIdx + 1}. 💿 ${alb.name || 'Album'}</span>
         <span class="ov-album-tab-count">${alb.playlist ? alb.playlist.length : 0}</span>
       `;
       tab.addEventListener('click', () => {
@@ -2076,6 +2094,10 @@ document.addEventListener('DOMContentLoaded', () => {
       ovAlbumTabs.appendChild(tab);
     });
 
+    const curIdx = editingAlbums.findIndex(a => a.id === editingAlbumId);
+    if (btnAlbumPrev) btnAlbumPrev.disabled = (curIdx <= 0);
+    if (btnAlbumNext) btnAlbumNext.disabled = (curIdx < 0 || curIdx >= editingAlbums.length - 1);
+
     if (inpCurAlbumName) {
       inpCurAlbumName.value = curAlb.name || '';
     }
@@ -2084,9 +2106,32 @@ document.addEventListener('DOMContentLoaded', () => {
   inpCurAlbumName?.addEventListener('input', () => {
     const curAlb = getCurrentEditingAlbum();
     curAlb.name = inpCurAlbumName.value.trim() || 'Album';
+    const curIdx = editingAlbums.findIndex(a => a.id === editingAlbumId);
     const activeTabSpan = ovAlbumTabs?.querySelector(`.ov-album-tab[data-id="${editingAlbumId}"] span:first-child`);
     if (activeTabSpan) {
-      activeTabSpan.textContent = `💿 ${curAlb.name}`;
+      activeTabSpan.textContent = `${curIdx >= 0 ? curIdx + 1 : 1}. 💿 ${curAlb.name}`;
+    }
+  });
+
+  btnAlbumPrev?.addEventListener('click', () => {
+    syncRowInputs();
+    const idx = editingAlbums.findIndex(a => a.id === editingAlbumId);
+    if (idx > 0) {
+      const tmp = editingAlbums[idx - 1];
+      editingAlbums[idx - 1] = editingAlbums[idx];
+      editingAlbums[idx] = tmp;
+      renderOverlayAlbums();
+    }
+  });
+
+  btnAlbumNext?.addEventListener('click', () => {
+    syncRowInputs();
+    const idx = editingAlbums.findIndex(a => a.id === editingAlbumId);
+    if (idx >= 0 && idx < editingAlbums.length - 1) {
+      const tmp = editingAlbums[idx + 1];
+      editingAlbums[idx + 1] = editingAlbums[idx];
+      editingAlbums[idx] = tmp;
+      renderOverlayAlbums();
     }
   });
 
@@ -2338,6 +2383,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (inpAvatar) {
       inpAvatar.value = window.LazerApp.state.avatarUrl || '';
     }
+    const inpIntro = document.getElementById('inp-introduce');
+    if (inpIntro) {
+      inpIntro.value = window.LazerApp.state.introduce || '';
+    }
     const avPrev = document.getElementById('ov-avatar-preview');
     if (avPrev) {
       avPrev.src = window.LazerApp.state.avatarUrl || '_backup_media/ava1.png';
@@ -2476,6 +2525,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const bg = document.getElementById('inp-bg')?.value.trim() || '';
     const nm = document.getElementById('inp-name')?.value.trim() || '';
     const av = document.getElementById('inp-avatar')?.value.trim() || '';
+    const intro = document.getElementById('inp-introduce')?.value.trim();
     const audOn = document.getElementById('inp-audio-toggle')?.checked || false;
     const vol = Number(document.getElementById('inp-volume')?.value) || 80;
 
@@ -2494,7 +2544,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }))
     }));
 
-    window.LazerApp?.save(bg, nm, av, audOn, vol, cleanedAlbums, editingAlbumId);
+    window.LazerApp?.save(bg, nm, av, audOn, vol, cleanedAlbums, editingAlbumId, intro);
 
     // Cập nhật lại UI sau khi lưu
     setTimeout(() => {

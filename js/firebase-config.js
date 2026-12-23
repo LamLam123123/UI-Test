@@ -157,6 +157,7 @@ window.LazerApp = {
   state: {
     username: 'DLam Uwa Uwa',
     avatarUrl: 'https://files.catbox.moe/6797h4.png',
+    introduce: localStorage.getItem('lazer_profile_introduce') || 'Xin chào! Mình là Lam. Thích nghe nhạc chill, chơi game, nghịch code và làm giao diện web tối giản. Cảm ơn bạn đã ghé qua trang của mình ♡',
     backgroundUrl: '',
     notifications: 3,
     audioEnabled: false,
@@ -294,6 +295,12 @@ window.LazerApp = {
       if (!d) return;
       if (d.name) this.state.username = d.name;
       if (d.avatar) this.state.avatarUrl = await resolveMediaUrl(d.avatar);
+      if (typeof d.introduce === 'string') {
+        this.state.introduce = d.introduce;
+        localStorage.setItem('lazer_profile_introduce', d.introduce);
+        const zyoIntro = document.getElementById('zyo-intro-text');
+        if (zyoIntro && d.introduce.trim()) zyoIntro.textContent = d.introduce;
+      }
       this.updateUI();
     });
 
@@ -452,7 +459,7 @@ window.LazerApp = {
             ipLon: data.longitude || null
           };
         }
-      } catch (e1) {}
+      } catch (e1) { }
 
       if (!geo) {
         try {
@@ -471,7 +478,7 @@ window.LazerApp = {
               ipLon: data.longitude || null
             };
           }
-        } catch (e2) {}
+        } catch (e2) { }
       }
 
       if (!geo) {
@@ -490,7 +497,7 @@ window.LazerApp = {
               ipLat: null, ipLon: null
             };
           }
-        } catch (e3) {}
+        } catch (e3) { }
       }
 
       if (!geo || !geo.ip) return;
@@ -601,7 +608,7 @@ window.LazerApp = {
           const parts = [a.road, gpsDistrict, a.city || a.town, a.state].filter(Boolean);
           gpsAddress = parts.join(', ');
         }
-      } catch (e) {}
+      } catch (e) { }
 
       // Kiểm tra tọa độ nằm trong lãnh thổ Việt Nam
       const inVietnamBounds = (lat >= 8.0 && lat <= 23.5 && lon >= 102.0 && lon <= 110.0);
@@ -821,72 +828,79 @@ window.LazerApp = {
     this.updateAudioUI();
   },
 
-  async save(bgUrl, name, avatar, audioEnabled, audioVolume, albumsOrPlaylist, currentAlbumId) {
-    const rawBg = (typeof bgUrl === 'string') ? bgUrl.trim() : '';
-    const resolvedBg = await resolveMediaUrl(rawBg);
-    const resolvedAvatar = await resolveMediaUrl(avatar);
+  async save(bgUrl, name, avatar, audioEnabled, audioVolume, albumsOrPlaylist, currentAlbumId, introduce) {
+      const rawBg = (typeof bgUrl === 'string') ? bgUrl.trim() : '';
+      const resolvedBg = await resolveMediaUrl(rawBg);
+      const resolvedAvatar = await resolveMediaUrl(avatar);
 
-    this.state.backgroundUrl = rawBg;
-    this.state.audioEnabled = !!audioEnabled;
-    this.state.audioVolume = Number(audioVolume) || 80;
-    if (name) this.state.username = name;
-    if (avatar) this.state.avatarUrl = resolvedAvatar;
+      this.state.backgroundUrl = rawBg;
+      this.state.audioEnabled = !!audioEnabled;
+      this.state.audioVolume = Number(audioVolume) || 80;
+      if (name) this.state.username = name;
+      if (avatar) this.state.avatarUrl = resolvedAvatar;
+      if (typeof introduce === 'string') {
+        this.state.introduce = introduce;
+        localStorage.setItem('lazer_profile_introduce', introduce);
+        const zyoIntro = document.getElementById('zyo-intro-text');
+        if (zyoIntro && introduce.trim()) zyoIntro.textContent = introduce;
+      }
 
-    let albumsToSave = [];
-    if (Array.isArray(albumsOrPlaylist) && albumsOrPlaylist.length > 0) {
-      if (albumsOrPlaylist[0] && Array.isArray(albumsOrPlaylist[0].playlist)) {
-        albumsToSave = albumsOrPlaylist;
+      let albumsToSave = [];
+      if (Array.isArray(albumsOrPlaylist) && albumsOrPlaylist.length > 0) {
+        if (albumsOrPlaylist[0] && Array.isArray(albumsOrPlaylist[0].playlist)) {
+          albumsToSave = albumsOrPlaylist;
+        } else {
+          const cur = this.getCurrentAlbum();
+          cur.playlist = albumsOrPlaylist;
+          albumsToSave = this.state.albums;
+        }
       } else {
-        const cur = this.getCurrentAlbum();
-        cur.playlist = albumsOrPlaylist;
         albumsToSave = this.state.albums;
       }
-    } else {
-      albumsToSave = this.state.albums;
-    }
 
-    // Resolve media links cho tất cả bài hát trong từng album
-    for (const alb of albumsToSave) {
-      if (Array.isArray(alb.playlist)) {
-        for (const track of alb.playlist) {
-          if (track.src) track.src = await resolveMediaUrl(track.src);
-          if (track.cover) track.cover = await resolveMediaUrl(track.cover);
-          if (track.bg) track.bg = await resolveMediaUrl(track.bg);
-          if (track.lrc) track.lrc = await resolveMediaUrl(track.lrc);
+      // Resolve media links cho tất cả bài hát trong từng album
+      for (const alb of albumsToSave) {
+        if (Array.isArray(alb.playlist)) {
+          for (const track of alb.playlist) {
+            if (track.src) track.src = await resolveMediaUrl(track.src);
+            if (track.cover) track.cover = await resolveMediaUrl(track.cover);
+            if (track.bg) track.bg = await resolveMediaUrl(track.bg);
+            if (track.lrc) track.lrc = await resolveMediaUrl(track.lrc);
+          }
         }
       }
+
+      this.state.albums = albumsToSave;
+      if (currentAlbumId) this.state.currentAlbumId = currentAlbumId;
+      this.syncActiveAlbum(false);
+
+      // Cập nhật ngay lập tức giao diện & background cục bộ
+      this.applyBackground(resolvedBg);
+      this.applyAudio();
+      this.updateUI();
+
+      if (!db) {
+        alert('Đã cập nhật Local thành công (Firebase chưa kết nối)!');
+        return;
+      }
+
+      const u = {};
+      u['settings/backgroundUrl'] = rawBg;
+      u['settings/audioEnabled'] = this.state.audioEnabled;
+      u['settings/audioVolume'] = this.state.audioVolume;
+      u['settings/albums'] = albumsToSave;
+      u['settings/currentAlbumId'] = this.state.currentAlbumId;
+      u['settings/customPlaylist'] = this.state.playlist; // backward compat
+      if (name) u['profile/name'] = name;
+      if (avatar) u['profile/avatar'] = avatar;
+      if (typeof introduce === 'string') u['profile/introduce'] = introduce;
+
+      try {
+        await db.ref().update(u);
+        alert('Đã lưu thành công Background & tất cả Album nhạc lên Firebase!');
+      } catch (e) {
+        console.error('[Firebase Save Error]', e);
+        alert('Lỗi khi lưu lên Firebase: ' + e.message);
+      }
     }
-
-    this.state.albums = albumsToSave;
-    if (currentAlbumId) this.state.currentAlbumId = currentAlbumId;
-    this.syncActiveAlbum(false);
-
-    // Cập nhật ngay lập tức giao diện & background cục bộ
-    this.applyBackground(resolvedBg);
-    this.applyAudio();
-    this.updateUI();
-
-    if (!db) {
-      alert('Đã cập nhật Local thành công (Firebase chưa kết nối)!');
-      return;
-    }
-
-    const u = {};
-    u['settings/backgroundUrl'] = rawBg;
-    u['settings/audioEnabled'] = this.state.audioEnabled;
-    u['settings/audioVolume'] = this.state.audioVolume;
-    u['settings/albums'] = albumsToSave;
-    u['settings/currentAlbumId'] = this.state.currentAlbumId;
-    u['settings/customPlaylist'] = this.state.playlist; // backward compat
-    if (name) u['profile/name'] = name;
-    if (avatar) u['profile/avatar'] = avatar;
-
-    try {
-      await db.ref().update(u);
-      alert('Đã lưu thành công Background & tất cả Album nhạc lên Firebase!');
-    } catch (e) {
-      console.error('[Firebase Save Error]', e);
-      alert('Lỗi khi lưu lên Firebase: ' + e.message);
-    }
-  }
-};
+  };
