@@ -12,6 +12,7 @@
     rel="stylesheet">
   <link rel="stylesheet" href="css/topbar.css">
   <link rel="stylesheet" href="css/zyo-bio.css?v=1">
+  <link rel="stylesheet" href="css/activity-hub.css?v=5">
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
 </head>
@@ -93,34 +94,18 @@
 
       <!-- Navigation -->
       <nav class="sb-nav">
-        <button class="sb-btn" data-action="newsfeed" title="News Feed">
+        <button class="sb-btn" data-action="open-bio" id="sb-open-bio" title="Mở Bio (Scroll Up)">
           <svg viewBox="0 0 24 24">
-            <path
-              d="M4 4.44v2.83c7.03 0 12.73 5.7 12.73 12.73h2.83c0-8.59-6.97-15.56-15.56-15.56zm0 5.66v2.83c3.9 0 7.07 3.17 7.07 7.07h2.83c0-5.46-4.44-9.9-9.9-9.9zm2 8.44A2.5 2.5 0 1 0 8.5 21 2.5 2.5 0 0 0 6 18.54z" />
+            <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
           </svg>
-          <span>News Feed</span>
+          <span>Bio (Scroll Up)</span>
         </button>
 
-        <button class="sb-btn" data-action="settings" title="Cài đặt & Link">
+        <button class="sb-btn" data-action="open-activity" id="sb-open-activity" title="Mở Thư viện Activity (PUBG, Thời tiết, Truyện, Phim)">
           <svg viewBox="0 0 24 24">
-            <path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z" />
+            <path d="M21 6h-2v9H6v2c0 .55.45 1 1 1h11l4 4V7c0-.55-.45-1-1-1zm-4 6V3c0-.55-.45-1-1-1H3c-.55 0-1 .45-1 1v14l4-4h10c.55 0 1-.45 1-1z" />
           </svg>
-          <span>Cài đặt & Link</span>
-        </button>
-
-        <button class="sb-btn" data-action="display-mode" title="Display Mode">
-          <svg viewBox="0 0 24 24">
-            <path d="M19 4H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H5V8h14v10z" />
-          </svg>
-          <span>Display Mode</span>
-        </button>
-
-        <button class="sb-btn" data-action="gallery" title="Gallery (Kho ảnh & video)">
-          <svg viewBox="0 0 24 24">
-            <path
-              d="M22 16V4c0-1.1-.9-2-2-2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2zm-11-4l2.03 2.71L16 11l4 5H8l3-4zM2 6v14c0 1.1.9 2 2 2h14v-2H4V6H2z" />
-          </svg>
-          <span>Gallery</span>
+          <span>Activity</span>
         </button>
 
         <button class="sb-btn" data-action="information" title="Information">
@@ -131,20 +116,34 @@
           <span>Information</span>
         </button>
 
-        <button class="sb-btn" data-action="chat" title="Chat">
+        <button class="sb-btn" data-action="newsfeed" title="News Feed">
           <svg viewBox="0 0 24 24">
             <path
-              d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 10H6v-2h12v2zm0-3H6V7h12v2z" />
+              d="M4 4.44v2.83c7.03 0 12.73 5.7 12.73 12.73h2.83c0-8.59-6.97-15.56-15.56-15.56zm0 5.66v2.83c3.9 0 7.07 3.17 7.07 7.07h2.83c0-5.46-4.44-9.9-9.9-9.9zm2 8.44A2.5 2.5 0 1 0 8.5 21 2.5 2.5 0 0 0 6 18.54z" />
           </svg>
-          <span>Kênh Chat</span>
+          <span>News Feed</span>
         </button>
 
-        <button class="sb-btn" data-action="create-template" title="Tạo một mẫu">
+        <button class="sb-btn" data-action="gallery" title="Gallery (Kho ảnh & video)">
           <svg viewBox="0 0 24 24">
-            <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9
-                      2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z" />
+            <path
+              d="M22 16V4c0-1.1-.9-2-2-2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2zm-11-4l2.03 2.71L16 11l4 5H8l3-4zM2 6v14c0 1.1.9 2 2 2h14v-2H4V6H2z" />
           </svg>
-          <span>Tạo một mẫu</span>
+          <span>Gallery</span>
+        </button>
+
+        <button class="sb-btn" data-action="open-music" id="sb-open-music" title="Mở Trình phát nhạc (Scroll Down)">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
+          </svg>
+          <span>Âm nhạc (Scroll Down)</span>
+        </button>
+
+        <button class="sb-btn" data-action="settings" title="Cài đặt & Link">
+          <svg viewBox="0 0 24 24">
+            <path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z" />
+          </svg>
+          <span>Cài đặt & Link</span>
         </button>
 
         <button class="sb-btn" data-action="jukebox" id="btn-jukebox-audio" title="Bật / Tắt nhạc player">
@@ -1241,12 +1240,203 @@
     <span class="toast-msg" id="toast-msg">Đang cập nhật tính năng...</span>
   </div>
 
+  <!-- ── ACTIVITY HUB RIGHT-EDGE HINT (Vuốt/nhấn sang phải) ── -->
+  <button type="button" class="activity-hint-right" id="activity-hint-right"
+    title="Mở thư viện Activity (PUBG, Thời tiết, Truyện, Phim)" aria-label="Mở Activity">
+    <span class="activity-hint-text">activity</span>
+    <svg viewBox="0 0 24 24">
+      <path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z" />
+    </svg>
+  </button>
+
+  <!-- ── ACTIVITY HUB (SWIPE RIGHT: THỜI TIẾT BẮC NINH, PUBG, TRUYỆN, PHIM) ── -->
+  <section class="activity-stage" id="activity-stage" aria-label="Thư viện Activity">
+    <div class="activity-backdrop" id="activity-backdrop"></div>
+    <div class="activity-shell">
+      <div class="act-header">
+        <div class="act-title-wrap">
+          <button type="button" class="act-back-btn" id="act-back-btn" title="Về màn chính">
+            <svg viewBox="0 0 24 24">
+              <path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6z" />
+            </svg>
+          </button>
+          <div>
+            <div class="act-heading">Activity Library</div>
+            <div class="act-subtitle">Bắc Ninh • PUBG Steam • MangaDex • Movies</div>
+          </div>
+        </div>
+
+        <div class="act-tabs" role="tablist">
+          <button type="button" class="act-tab active" data-tab="overview">Tổng quan</button>
+          <button type="button" class="act-tab" data-tab="pubg">PUBG</button>
+          <button type="button" class="act-tab" data-tab="manga">Truyện</button>
+          <button type="button" class="act-tab" data-tab="movies">Phim</button>
+        </div>
+
+        <div class="act-header-actions">
+          <button type="button" class="act-icon-btn" id="act-refresh-btn" title="Làm mới Thời tiết & PUBG">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
+            </svg>
+          </button>
+          <button type="button" class="act-icon-btn" id="act-settings-btn" title="Cài đặt Cloudflare Worker URL">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.02 7.02 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.58.23-1.13.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.5.4 1.05.71 1.63.94l.36 2.54c.04.24.25.42.49.42h3.8c.24 0 .45-.18.49-.42l.36-2.54c.58-.23 1.13-.54 1.63-.94l2.39.96c.22.09.49 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="act-body">
+        <!-- TAB: TỔNG QUAN -->
+        <div class="act-pane active" id="act-pane-overview">
+          <div class="act-overview-grid">
+            <div class="act-card">
+              <div class="act-card-head">
+                <span class="act-card-label">Thời tiết hiện tại</span>
+                <span class="act-pill-btn">LIVE • Open-Meteo</span>
+              </div>
+              <div class="act-weather-main">
+                <div class="act-weather-icon" id="act-w-icon">🌤️</div>
+                <div>
+                  <div class="act-weather-temp" id="act-w-temp">--°C</div>
+                  <div class="act-weather-desc" id="act-w-desc">Đang tải...</div>
+                  <div class="act-weather-loc" id="act-w-time">Bắc Ninh, Việt Nam</div>
+                </div>
+              </div>
+              <div class="act-weather-stats">
+                <div class="act-mini-stat">
+                  <span class="act-mini-stat-k">Cảm giác</span>
+                  <span class="act-mini-stat-v" id="act-w-feel">--°C</span>
+                </div>
+                <div class="act-mini-stat">
+                  <span class="act-mini-stat-k">Độ ẩm</span>
+                  <span class="act-mini-stat-v" id="act-w-hum">--%</span>
+                </div>
+                <div class="act-mini-stat">
+                  <span class="act-mini-stat-k">Gió</span>
+                  <span class="act-mini-stat-v" id="act-w-wind">--</span>
+                </div>
+              </div>
+              <div class="act-mini-stat">
+                <span class="act-mini-stat-k">Biên độ hôm nay</span>
+                <span class="act-mini-stat-v" id="act-w-range">--° – --°C</span>
+              </div>
+            </div>
+
+            <div class="act-card">
+              <div class="act-card-head">
+                <span class="act-card-label">PUBG: Battlegrounds (Steam)</span>
+                <a class="act-pill-btn" href="https://pubg.op.gg/user/Bami_RamRam" target="_blank"
+                  rel="noopener noreferrer">OP.GG ↗</a>
+              </div>
+              <div class="act-pubg-head">
+                <div class="act-pubg-player">
+                  <div class="act-pubg-badge">PUBG</div>
+                  <div>
+                    <div class="act-pubg-name">Bami_RamRam</div>
+                    <div class="act-pubg-meta">Platform: Steam • Cloudflare Worker</div>
+                  </div>
+                </div>
+              </div>
+              <div class="js-pubg-container"></div>
+            </div>
+          </div>
+
+          <div class="act-card">
+            <div class="act-card-head">
+              <span class="act-card-label">Truyện đang đọc (MangaDex)</span>
+              <button type="button" class="act-pill-btn js-add-manga">+ Thêm truyện</button>
+            </div>
+            <div class="act-media-grid js-manga-grid" data-limit="4"></div>
+          </div>
+
+          <div class="act-card">
+            <div class="act-card-head">
+              <span class="act-card-label">Phim / Anime đang xem</span>
+              <button type="button" class="act-pill-btn js-add-movie">+ Thêm phim</button>
+            </div>
+            <div class="act-media-grid js-movie-grid" data-limit="4"></div>
+          </div>
+        </div>
+
+        <!-- TAB: PUBG (OP.GG STYLE) -->
+        <div class="act-pane" id="act-pane-pubg">
+          <div class="act-card">
+            <div class="act-card-head">
+              <div class="act-pubg-player">
+                <div class="act-pubg-badge">PUBG</div>
+                <div>
+                  <div class="act-pubg-name">Bami_RamRam</div>
+                  <div class="act-pubg-meta" id="act-pubg-survival-meta">Steam • Đồng bộ live qua Cloudflare Worker</div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div class="act-mode-switch" id="act-pubg-mode-switch">
+                  <button type="button" class="act-mode-btn active" data-stat="season">Mùa này</button>
+                  <button type="button" class="act-mode-btn" data-stat="lifetime">Toàn bộ</button>
+                </div>
+                <a class="act-pill-btn" href="https://op.gg/vi/pubg/user/Bami_RamRam" target="_blank"
+                  rel="noopener noreferrer">OP.GG ↗</a>
+              </div>
+            </div>
+            <div id="act-pubg-full-dashboard" class="js-pubg-full"></div>
+          </div>
+
+          <div class="act-card">
+            <div class="act-card-head">
+              <span class="act-card-label">Skin súng sở hữu (tự cập nhật)</span>
+              <button type="button" class="act-pill-btn js-add-skin">+ Thêm skin</button>
+            </div>
+            <div class="act-skins-grid js-skins-grid"></div>
+          </div>
+        </div>
+
+        <!-- TAB: TRUYỆN -->
+        <div class="act-pane" id="act-pane-manga">
+          <div class="act-card">
+            <div class="act-card-head">
+              <span class="act-card-label">Thư viện truyện (MangaDex)</span>
+              <button type="button" class="act-pill-btn js-add-manga">+ Thêm truyện</button>
+            </div>
+            <div class="act-media-grid js-manga-grid" data-limit="0"></div>
+          </div>
+        </div>
+
+        <!-- TAB: PHIM -->
+        <div class="act-pane" id="act-pane-movies">
+          <div class="act-card">
+            <div class="act-card-head">
+              <span class="act-card-label">Thư viện phim &amp; series</span>
+              <button type="button" class="act-pill-btn js-add-movie">+ Thêm phim</button>
+            </div>
+            <div class="act-media-grid js-movie-grid" data-limit="0"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal thêm truyện / phim / cấu hình Worker -->
+    <div class="act-drawer-modal" id="act-modal">
+      <div class="act-modal-box">
+        <div class="act-modal-title">
+          <span id="act-modal-title">Thêm mục</span>
+          <button type="button" class="act-icon-btn" id="act-modal-close" aria-label="Đóng">×</button>
+        </div>
+        <div id="act-modal-body"></div>
+      </div>
+    </div>
+  </section>
+
   <!-- ── SCRIPTS ────────────────────────────────────────────── -->
   <script src="js/firebase-config.js"></script>
   <script src="js/lazer-triangles.js"></script>
   <script src="js/profile-bio.js"></script>
   <script src="js/topbar.js"></script>
-  <script src="js/zyo-bio.js?v=zyo4"></script>
+  <script src="js/zyo-bio.js?v=zyo5"></script>
+  <script src="js/activity-hub.js?v=5"></script>
 
 </body>
 

@@ -50,6 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (splash && splash.style.display !== 'none' && !splash.classList.contains('leaving')) return false;
     if (document.body.classList.contains('sb-open') || document.body.classList.contains('panel-open')) return false;
     if (document.body.classList.contains('zing-open')) return false;
+    if (document.body.classList.contains('activity-open')) return false;
     if (document.getElementById('lazer-ov')?.classList.contains('open')) return false;
     if (document.getElementById('auth-modal')?.classList.contains('open')) return false;
     if (document.getElementById('gallery-passkey-modal')?.classList.contains('open')) return false;
@@ -195,6 +196,15 @@ document.addEventListener('DOMContentLoaded', () => {
           targetP = 1;
         }
       });
+
+      // Cho phép mở Bio từ menu Sidebar bên trái
+      window.openZyoBio = function () {
+        if (window.scrollY > 4) window.scrollTo(0, 0);
+        document.body.classList.remove('zing-open', 'activity-open');
+        document.getElementById('activity-stage')?.classList.remove('open');
+        syncZyo();
+        targetP = 1;
+      };
 
       window.addEventListener('scroll', () => {
         if (window.scrollY > 4) {
